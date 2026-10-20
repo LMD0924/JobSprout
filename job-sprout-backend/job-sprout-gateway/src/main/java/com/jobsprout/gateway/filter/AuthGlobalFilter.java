@@ -34,7 +34,10 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
-        if (isWhiteListed(path) || "OPTIONS".equalsIgnoreCase(exchange.getRequest().getMethod().name())) {
+        boolean publicImage = ("GET".equals(exchange.getRequest().getMethod().name())
+                || "HEAD".equals(exchange.getRequest().getMethod().name()))
+                && path.matches("/api/user/files/images/[a-f0-9]{32}\\.(jpg|png)");
+        if (publicImage || isWhiteListed(path) || "OPTIONS".equalsIgnoreCase(exchange.getRequest().getMethod().name())) {
             return chain.filter(exchange);
         }
         String authorization = exchange.getRequest().getHeaders().getFirst(jwtProperties.getHeader());
@@ -47,6 +50,10 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
                 headers.remove("X-User-Id");
                 headers.remove("X-Username");
                 headers.remove("X-Role");
+                headers.remove("X-Client-IP");
+                if (exchange.getRequest().getRemoteAddress() != null) {
+                    headers.set("X-Client-IP", exchange.getRequest().getRemoteAddress().getAddress().getHostAddress());
+                }
                 headers.add("X-User-Id", String.valueOf(jwtUtil.getUserId(token)));
                 headers.add("X-Username", jwtUtil.getUsername(token));
                 headers.add("X-Role", jwtUtil.getRole(token));

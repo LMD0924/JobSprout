@@ -7,20 +7,34 @@ const request = axios.create({
 })
 
 request.interceptors.request.use((config) => {
+  if (config.data instanceof FormData) config.headers.delete('Content-Type')
   const token = localStorage.getItem('token')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
+function handleUnauthorized() {
+  localStorage.removeItem('token')
+  localStorage.removeItem('userInfo')
+  if (!window.location.pathname.startsWith('/login')) {
+    const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+    window.location.href = `/login?redirect=${redirect}`
+  }
+}
+
 request.interceptors.response.use(
   (response) => {
     const result = response.data
     if (result && typeof result.code === 'number' && result.code !== 200) {
+      if (result.code === 401) handleUnauthorized()
       return Promise.reject(Object.assign(new Error(result.message || '请求失败'), { response, result }))
     }
     return result
   },
-  (error) => Promise.reject(error),
+  (error) => {
+    if (error.response?.status === 401) handleUnauthorized()
+    return Promise.reject(error)
+  },
 )
 
 export default request

@@ -1,0 +1,25 @@
+spring:
+  main:
+    web-application-type: servlet
+  application:
+    name: job-sprout-interview
+  config:
+    import:
+      - optional:nacos:job-sprout-interview?group=DEFAULT_GROUP&refreshEnabled=true
+      - optional:nacos:job-sprout-common?group=DEFAULT_GROUP&refreshEnabled=true
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        group: DEFAULT_GROUP
+      config:
+        server-addr: 127.0.0.1:8848
+        group: DEFAULT_GROUP
+        file-extension: yaml
+
+knife4j:
+  enable: true
+  openapi:
+    title: 职芽面试服务
+    description: 面试安排与面经分享接口
+    version: 1.0.0

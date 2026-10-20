@@ -1,0 +1,72 @@
+package com.jobsprout.admin.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.jobsprout.admin.entity.OperationLog;
+import com.jobsprout.admin.mapper.OperationLogMapper;
+import com.jobsprout.common.exception.BusinessException;
+import com.jobsprout.common.result.ResultCode;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class OperationLogService {
+    private final OperationLogMapper mapper;
+
+    /** 业务写入和日志使用同一事务：日志失败则业务回滚，避免成功却没有留痕。 */
+    @Transactional(rollbackFor = Exception.class)
+    public void execute(String action, String targetType, Long targetId, String detail, Runnable operation) {
+        ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (attrs == null) throw new BusinessException(ResultCode.UNAUTHORIZED, "请先登录");
+        HttpServletRequest request = attrs.getRequest();
+        if (!"ADMIN".equalsIgnoreCase(request.getHeader("X-Role"))) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "仅管理员可操作");
+        }
+        Long operatorId;
+        try {
+            operatorId = Long.valueOf(request.getHeader("X-User-Id"));
+        } catch (RuntimeException ex) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "请先登录");
+        }
+        String username = mapper.findUsername(operatorId);
+        if (username == null) throw new BusinessException(ResultCode.UNAUTHORIZED, "账号不存在");
+        operation.run();
+        OperationLog log = new OperationLog();
+        log.setOperatorId(operatorId);
+        log.setOperatorName(username);
+        log.setOperatorRole("ADMIN");
+        log.setAction(action);
+        log.setTargetType(targetType);
+        log.setTargetId(targetId);
+        log.setDetail(detail);
+        // 网关覆盖此头，避免将客户端自报的 IP 作为审计依据。
+        String ip = request.getHeader("X-Client-IP");
+        log.setIp(ip == null ? request.getRemoteAddr() : ip.substring(0, Math.min(ip.length(), 64)));
+        log.setCreateTime(LocalDateTime.now());
+        log.setUpdateTime(log.getCreateTime());
+        log.setDeleted(0);
+        mapper.insert(log);
+    }
+
+    public Page<OperationLog> page(long pageNum, long pageSize, String search) {
+        if (pageNum < 1 || pageSize < 1 || pageSize > 100) {
+            throw new BusinessException("分页参数不合法，每页最多 100 条");
+        }
+        LambdaQueryWrapper<OperationLog> query = new LambdaQueryWrapper<>();
+        if (search != null && !search.isBlank()) {
+            String keyword = search.trim();
+            if (keyword.length() > 100) throw new BusinessException("搜索关键词过长");
+            query.and(q -> q.like(OperationLog::getOperatorName, keyword)
+                    .or().like(OperationLog::getAction, keyword)
+                    .or().like(OperationLog::getTargetType, keyword));
+        }
+        query.orderByDesc(OperationLog::getCreateTime).orderByDesc(OperationLog::getId);
+        return mapper.selectPage(new Page<>(pageNum, pageSize), query);
+    }
+}

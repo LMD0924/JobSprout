@@ -1,4 +1,9 @@
+server:
+  port: 8086
+
 spring:
+  main:
+    web-application-type: servlet
   application:
     name: job-sprout-admin
   config:
@@ -14,4 +19,25 @@ spring:
         server-addr: 127.0.0.1:8848
         group: DEFAULT_GROUP
         file-extension: yaml
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/job_sprout?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
+mybatis-plus:
+  mapper-locations: classpath:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+knife4j:
+  enable: true
+  openapi:
+    title: 职芽后台管理服务
+    description: 管理员数据看板、用户/职位/企业审核、聊天监控、通知与系统配置接口
+    version: 1.0.0

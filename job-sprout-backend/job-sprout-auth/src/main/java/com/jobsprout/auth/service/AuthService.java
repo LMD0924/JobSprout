@@ -10,4 +10,5 @@ public interface AuthService {
     void register(RegisterDTO request);
     LoginVO login(LoginDTO request);
     UserInfoVO getUserInfo(String token);
+    UserInfoVO getUserById(Long userId);
 }

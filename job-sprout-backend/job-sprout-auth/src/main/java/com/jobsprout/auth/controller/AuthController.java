@@ -5,7 +5,9 @@ import com.jobsprout.auth.dto.RegisterDTO;
 import com.jobsprout.auth.service.AuthService;
 import com.jobsprout.auth.vo.LoginVO;
 import com.jobsprout.auth.vo.UserInfoVO;
+import com.jobsprout.common.exception.BusinessException;
 import com.jobsprout.common.result.Result;
+import com.jobsprout.common.result.ResultCode;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,5 +41,16 @@ public class AuthController {
         String token = authorization == null ? "" : authorization.startsWith(BEARER_PREFIX)
                 ? authorization.substring(BEARER_PREFIX.length()) : authorization;
         return Result.success(authService.getUserInfo(token));
+    }
+
+    /** 前端 /auth/me 调用，通过网关注入的 X-User-Id 获取当前登录用户信息。 */
+    @GetMapping("/me")
+    public Result<UserInfoVO> me(@RequestHeader(value = "X-User-Id", required = false) String userId) {
+        try {
+            if (userId == null || userId.isBlank()) throw new NumberFormatException();
+            return Result.success(authService.getUserById(Long.valueOf(userId)));
+        } catch (NumberFormatException ex) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "请先登录");
+        }
     }
 }

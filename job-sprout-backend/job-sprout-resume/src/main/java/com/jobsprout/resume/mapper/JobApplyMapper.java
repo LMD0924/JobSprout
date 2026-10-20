@@ -7,6 +7,8 @@ import com.jobsprout.resume.vo.ApplyRecordVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import java.util.List;
+import java.util.Map;
 
 /** 投递记录数据访问层，同时负责读取职位和企业展示信息。 */
 @Mapper
@@ -23,7 +25,7 @@ public interface JobApplyMapper extends BaseMapper<JobApply> {
 
     @Select("SELECT ja.id, ja.job_id AS jobId, ja.user_id AS userId, ja.resume_id AS resumeId, ja.company_id AS companyId, "
             + "ja.status, ja.remark, ja.apply_time AS applyTime, ja.update_time AS updateTime, "
-            + "j.title AS jobTitle, ci.company_name AS companyName "
+            + "j.title AS jobTitle, ci.company_name AS companyName, j.salary, j.city, j.color "
             + "FROM job_apply ja LEFT JOIN job j ON j.id = ja.job_id AND j.deleted = 0 "
             + "LEFT JOIN company_info ci ON ci.id = ja.company_id AND ci.deleted = 0 "
             + "WHERE ja.user_id = #{userId} AND ja.deleted = 0 ORDER BY ja.apply_time DESC")
@@ -31,7 +33,7 @@ public interface JobApplyMapper extends BaseMapper<JobApply> {
 
     @Select("SELECT ja.id, ja.job_id AS jobId, ja.user_id AS userId, ja.resume_id AS resumeId, ja.company_id AS companyId, "
             + "ja.status, ja.remark, ja.apply_time AS applyTime, ja.update_time AS updateTime, "
-            + "j.title AS jobTitle, ci.company_name AS companyName "
+            + "j.title AS jobTitle, ci.company_name AS companyName, j.salary, j.city, j.color "
             + "FROM job_apply ja LEFT JOIN job j ON j.id = ja.job_id AND j.deleted = 0 "
             + "LEFT JOIN company_info ci ON ci.id = ja.company_id AND ci.deleted = 0 "
             + "WHERE ja.job_id = #{jobId} AND ci.user_id = #{companyId} AND ja.deleted = 0 ORDER BY ja.apply_time DESC")
@@ -40,9 +42,13 @@ public interface JobApplyMapper extends BaseMapper<JobApply> {
 
     @Select("SELECT ja.id, ja.job_id AS jobId, ja.user_id AS userId, ja.resume_id AS resumeId, ja.company_id AS companyId, "
             + "ja.status, ja.remark, ja.apply_time AS applyTime, ja.update_time AS updateTime, "
-            + "j.title AS jobTitle, ci.company_name AS companyName "
+            + "j.title AS jobTitle, ci.company_name AS companyName, j.salary, j.city, j.color "
             + "FROM job_apply ja LEFT JOIN job j ON j.id = ja.job_id AND j.deleted = 0 "
             + "LEFT JOIN company_info ci ON ci.id = ja.company_id AND ci.deleted = 0 "
             + "WHERE ja.id = #{id} AND ja.deleted = 0")
     ApplyRecordVO selectRecordById(@Param("id") Long id);
+
+    @Select("SELECT status, COUNT(1) AS cnt FROM job_apply "
+            + "WHERE user_id = #{userId} AND deleted = 0 GROUP BY status")
+    List<Map<String, Object>> selectStatusCounts(@Param("userId") Long userId);
 }

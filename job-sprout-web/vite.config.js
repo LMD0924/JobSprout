@@ -25,5 +25,6 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8500',
     },
+    open:true
   },
 })

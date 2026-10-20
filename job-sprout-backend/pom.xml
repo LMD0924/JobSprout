@@ -32,6 +32,7 @@
         <module>job-sprout-resume</module>
         <module>job-sprout-message</module>
         <module>job-sprout-admin</module>
+        <module>job-sprout-interview</module>
     </modules>
     <dependencyManagement>
         <dependencies>

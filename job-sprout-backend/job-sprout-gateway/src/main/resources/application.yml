@@ -31,16 +31,34 @@ spring:
           predicates: [Path=/api/user/**]
         - id: job-service
           uri: lb://job-sprout-job
-          predicates: [Path=/api/job/**]
+          predicates: [Path=/api/jobs/**]
+        - id: company-interview-service
+          uri: lb://job-sprout-interview
+          predicates: [Path=/api/company/interviews, Path=/api/company/interviews/**]
+        - id: company-service
+          uri: lb://job-sprout-job
+          predicates: [Path=/api/company/**]
         - id: resume-service
           uri: lb://job-sprout-resume
           predicates: [Path=/api/resume/**]
         - id: apply-service
           uri: lb://job-sprout-resume
           predicates: [Path=/api/apply/**]
+        - id: applications-service
+          uri: lb://job-sprout-resume
+          predicates: [Path=/api/applications/**]
+        - id: interview-service
+          uri: lb://job-sprout-interview
+          predicates: [Path=/api/interviews/**]
+        - id: interview-exp-service
+          uri: lb://job-sprout-interview
+          predicates: [Path=/api/interview-experiences/**]
+        - id: chat-service
+          uri: lb://job-sprout-message
+          predicates: [Path=/api/chat/**]
         - id: message-service
           uri: lb://job-sprout-message
-          predicates: [Path=/api/message/**]
+          predicates: [Path=/api/messages/**]
         - id: admin-service
           uri: lb://job-sprout-admin
           predicates: [Path=/api/admin/**]

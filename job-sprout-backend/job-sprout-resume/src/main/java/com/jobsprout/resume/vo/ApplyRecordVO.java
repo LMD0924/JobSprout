@@ -18,4 +18,7 @@ public class ApplyRecordVO {
     private LocalDateTime updateTime;
     private String jobTitle;
     private String companyName;
+    private String salary;
+    private String city;
+    private String color;
 }

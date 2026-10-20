@@ -69,4 +69,13 @@ public class AuthServiceImpl implements AuthService {
         }
         return UserInfoVO.from(user);
     }
+
+    @Override
+    public UserInfoVO getUserById(Long userId) {
+        SysUser user = userMapper.selectById(userId);
+        if (user == null || !Integer.valueOf(1).equals(user.getStatus())) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "用户不存在或已被禁用");
+        }
+        return UserInfoVO.from(user);
+    }
 }

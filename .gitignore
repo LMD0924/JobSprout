@@ -4,3 +4,8 @@ dist/
 .idea/
 *.iml
 *.log
+
+.uploads/
+
+.playwright-cli/
+output/playwright/

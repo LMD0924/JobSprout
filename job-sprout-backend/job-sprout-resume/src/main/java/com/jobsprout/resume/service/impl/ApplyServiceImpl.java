@@ -17,6 +17,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /** 投递业务，所有权校验在服务层完成，避免只依赖前端权限控制。 */
 @Service
@@ -49,6 +52,15 @@ public class ApplyServiceImpl implements ApplyService {
     }
 
     @Override
+    public ApplyRecordVO getApplyDetail(Long userId, Long id) {
+        ApplyRecordVO record = applyMapper.selectRecordById(id);
+        if (record == null || !userId.equals(record.getUserId())) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "投递记录不存在");
+        }
+        return record;
+    }
+
+    @Override
     public Page<ApplyRecordVO> getJobApplies(Long companyUserId, Long jobId, long pageNum, long pageSize) {
         if (!companyUserId.equals(applyMapper.selectJobCompanyUserId(jobId))) {
             throw new BusinessException(ResultCode.FORBIDDEN, "无权查看该职位的投递记录");
@@ -77,6 +89,32 @@ public class ApplyServiceImpl implements ApplyService {
         applyMapper.deleteById(id);
     }
 
+    @Override
+    public Map<String, Object> getApplyStats(Long userId) {
+        List<Map<String, Object>> rows = applyMapper.selectStatusCounts(userId);
+        Map<String, Object> stats = new HashMap<>();
+        long total = 0, pending = 0, viewed = 0, interview = 0, rejected = 0, hired = 0;
+        for (Map<String, Object> row : rows) {
+            int status = ((Number) row.get("status")).intValue();
+            long count = ((Number) row.get("cnt")).longValue();
+            total += count;
+            switch (status) {
+                case 0 -> pending += count;
+                case 1 -> viewed += count;
+                case 2 -> interview += count;
+                case 3 -> rejected += count;
+                case 4 -> hired += count;
+            }
+        }
+        stats.put("total", total);
+        stats.put("pending", pending);
+        stats.put("viewed", viewed);
+        stats.put("interview", interview);
+        stats.put("rejected", rejected);
+        stats.put("hired", hired);
+        return stats;
+    }
+
     private long safePage(long value) { return value < 1 ? 1 : value; }
-    private long safeSize(long value) { return value < 1 || value > 100 ? 10 : value; }
+    private long safeSize(long value) { return value < 1 ? 10 : Math.min(value, 1000); }
 }

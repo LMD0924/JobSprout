@@ -1,4 +1,13 @@
+server:
+  port: 8082
+
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  main:
+    web-application-type: servlet
   application:
     name: job-sprout-user
   config:
@@ -14,3 +23,29 @@ spring:
         server-addr: 127.0.0.1:8848
         group: DEFAULT_GROUP
         file-extension: yaml
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/job_sprout?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis-plus:
+  mapper-locations: classpath:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+knife4j:
+  enable: true
+  openapi:
+    title: 职芽用户服务
+    description: 用户资料管理接口
+    version: 1.0.0
+
+# 生产环境建议通过环境变量指定持久化的绝对路径。
+storage:
+  image-dir: ${JOBSPROUT_IMAGE_DIR:./.uploads/images}

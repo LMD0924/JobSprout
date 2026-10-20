@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { ElNotification } from 'element-plus'
 import { useUserStore } from '../stores/user'
 
 const router = createRouter({
@@ -7,24 +8,224 @@ const router = createRouter({
     {
       path: '/',
       name: 'welcome',
-      // route level code-splitting
-      // this generates a separate chunk (About.[hash].js) for this route
-      // which is lazy-loaded when the route is visited.
       component: () => import('@/components/welcome.vue'),
     },
-    { path: '/welcome', name: 'Welcome', component: () => import('@/components/welcome.vue'), meta: { public: true } },
-    { path: '/login', name: 'Login', component: () => import('@/views/login/AuthView.vue'), meta: { public: true } },
-    { path: '/register', name: 'Register', component: () => import('@/views/register/index.vue'), meta: { public: true } },
-    { path: '/home', name: 'Home', component: () => import('@/views/home/index.vue'), meta: { requiresAuth: true } },
-    { path: '/profile', name: 'Profile', component: () => import('@/views/profile/index.vue'), meta: { requiresAuth: true } },
-    { path: '/resume', name: 'Resume', component: () => import('@/views/PlaceholderPage.vue'), meta: { requiresAuth: true } },
-    { path: '/:pathMatch(.*)*', redirect: '/' },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/components/login/AuthView.vue'),
+    },
+
+    // =================== 学生 / 求职者端 ===================
+    {
+      path: '/home',
+      name: 'home',
+      component: () => import('@/views/HomeView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/profile',
+      name: 'profile',
+      component: () => import('@/views/ProfileView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/profile/security',
+      name: 'profile-security',
+      component: () => import('@/views/ProfileSecurityView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/resume',
+      name: 'resume',
+      component: () => import('@/views/ResumeView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/chat',
+      name: 'chat',
+      component: () => import('@/views/ChatView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/jobs',
+      name: 'jobs',
+      component: () => import('@/views/JobsView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/jobs/:id',
+      name: 'job-detail',
+      component: () => import('@/views/JobDetailView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/applications',
+      name: 'applications',
+      component: () => import('@/views/ApplicationsView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/messages',
+      name: 'messages',
+      component: () => import('@/views/MessagesView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/interviews',
+      name: 'interviews',
+      component: () => import('@/views/InterviewsView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+
+    // =================== 招聘方 / 企业端 ===================
+    {
+      path: '/company',
+      redirect: '/company/dashboard',
+    },
+    {
+      path: '/company/dashboard',
+      name: 'company-dashboard',
+      component: () => import('@/views/company/CompanyDashboard.vue'),
+      meta: { requiresAuth: true, section: 'company' },
+    },
+    {
+      path: '/company/jobs',
+      name: 'company-jobs',
+      component: () => import('@/views/company/CompanyJobs.vue'),
+      meta: { requiresAuth: true, section: 'company' },
+    },
+    {
+      path: '/company/resumes',
+      name: 'company-resumes',
+      component: () => import('@/views/company/CompanyResumes.vue'),
+      meta: { requiresAuth: true, section: 'company' },
+    },
+    {
+      path: '/company/interviews',
+      name: 'company-interviews',
+      component: () => import('@/views/company/CompanyInterviews.vue'),
+      meta: { requiresAuth: true, section: 'company' },
+    },
+    {
+      path: '/company/chat',
+      name: 'company-chat',
+      component: () => import('@/views/company/CompanyChat.vue'),
+      meta: { requiresAuth: true, section: 'company' },
+    },
+    {
+      path: '/company/profile',
+      name: 'company-profile',
+      component: () => import('@/views/company/CompanyProfile.vue'),
+      meta: { requiresAuth: true, section: 'company' },
+    },
+
+    // =================== 管理员后台 ===================
+    {
+      path: '/admin',
+      redirect: '/admin/dashboard',
+    },
+    {
+      path: '/admin/dashboard',
+      name: 'admin-dashboard',
+      component: () => import('@/views/admin/AdminDashboard.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
+    },
+    {
+      path: '/admin/users',
+      name: 'admin-users',
+      component: () => import('@/views/admin/UserManage.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
+    },
+    {
+      path: '/admin/jobs',
+      name: 'admin-jobs',
+      component: () => import('@/views/admin/JobManage.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
+    },
+    {
+      path: '/admin/companies',
+      name: 'admin-companies',
+      component: () => import('@/views/admin/CompanyManage.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
+    },
+    {
+      path: '/admin/applications',
+      name: 'admin-applications',
+      component: () => import('@/views/admin/ApplicationManage.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
+    },
+    {
+      path: '/admin/interviews',
+      name: 'admin-interviews',
+      component: () => import('@/views/admin/InterviewManage.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
+    },
+    {
+      path: '/admin/chat',
+      name: 'admin-chat',
+      component: () => import('@/views/admin/ChatMonitor.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
+    },
+    {
+      path: '/admin/notifications',
+      name: 'admin-notifications',
+      component: () => import('@/views/admin/NotificationManage.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
+    },
+    {
+      path: '/admin/settings',
+      name: 'admin-settings',
+      component: () => import('@/views/admin/SystemSettings.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
+    },
+
+    // =================== 404 兜底 ===================
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/NotFoundView.vue'),
+    },
   ],
 })
 
+// 各身份对应的首页
+const HOME_BY_ROLE = { STUDENT: '/home', COMPANY: '/company/dashboard', ADMIN: '/admin/dashboard' }
+const SECTION_ROLE = { student: 'STUDENT', company: 'COMPANY', admin: 'ADMIN' }
+const ROLE_NAME = { STUDENT: '学生', COMPANY: '企业', ADMIN: '管理员' }
+
 router.beforeEach((to) => {
   const user = useUserStore()
-  if (to.meta.requiresAuth && !user.token) return { path: '/login', query: { redirect: to.fullPath } }
+  const isLoggedIn = !!user.token
+
+  // 公开页面：欢迎页、登录/注册页
+  const isPublic = to.path === '/' || to.path === '/login'
+
+  // 已登录用户访问欢迎页或登录页：直接进入对应身份首页
+  if (isPublic && isLoggedIn) {
+    return { path: HOME_BY_ROLE[user.role] || '/home' }
+  }
+
+  if (isPublic) return true
+
+  // 未登录：任何非公开页面（含 404 兜底）一律跳登录，并记录来源
+  if (!isLoggedIn) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+
+  // 已登录：角色权限校验，meta.section 与用户身份不匹配则提示无权限并回到自己的首页
+  if (to.meta.section) {
+    const requiredRole = SECTION_ROLE[to.meta.section]
+    if (user.role !== requiredRole) {
+      const current = ROLE_NAME[user.role] || '未知'
+      ElNotification.error({
+        title: '无权限访问',
+        message: '当前登录身份为「' + current + '」，无法访问该页面',
+      })
+      return { path: HOME_BY_ROLE[user.role] || '/login' }
+    }
+  }
+
   return true
 })
 
