@@ -54,7 +54,7 @@
               </span>
             </div>
           </div>
-          <button class="btn-brand apply-btn-top" @click="handleApply">立即投递</button>
+          <button class="btn-brand apply-btn-top" :disabled="applying || !job.id" @click="handleApply">立即投递</button>
         </div>
         <div class="header-bottom">
           <div class="company-line">
@@ -160,13 +160,13 @@
           <span class="bar-salary-value">{{ job.salary }}</span>
         </div>
         <div class="bar-actions">
-          <button class="btn-ghost bar-fav-btn" @click="handleFavorite">
-            <svg class="fav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <button class="btn-ghost bar-fav-btn" :disabled="favoriting || !job.id" :aria-pressed="job.isFavorited" @click="handleFavorite">
+            <svg class="fav-icon" :fill="job.isFavorited ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
             </svg>
-            收藏
+            {{ job.isFavorited ? '取消收藏' : '收藏' }}
           </button>
-          <button class="btn-brand bar-apply-btn" @click="handleApply">立即投递</button>
+          <button class="btn-brand bar-apply-btn" :disabled="applying || !job.id" @click="handleApply">立即投递</button>
         </div>
       </div>
     </div>
@@ -180,7 +180,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElNotification } from 'element-plus'
 import NavBar from '@/components/NavBar.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
-import { getJobDetail, getRecommendedJobs, applyJob, favoriteJob } from '@/api/jobs'
+import { getJobDetail, getRecommendedJobs, applyJob, favoriteJob, unfavoriteJob } from '@/api/jobs'
 import { formatDate } from '@/utils/format'
 
 const route = useRoute()
@@ -212,6 +212,8 @@ const job = reactive({
 })
 
 const similarJobs = ref([])
+const applying = ref(false)
+const favoriting = ref(false)
 
 // 后端职责/要求/加分项可能是 JSON 数组字符串，也可能是换行/分号分隔的文本
 function parseList(v) {
@@ -234,6 +236,8 @@ function fillJob(j) {
   const company = j.companyName || '企业'
   Object.assign(job, {
     id: j.id,
+    companyId: j.companyId,
+    isFavorited: Boolean(j.isFavorited),
     title: j.title || '未命名职位',
     company,
     companyLogo: j.companyLogo,
@@ -285,27 +289,32 @@ async function loadSimilar(id) {
 }
 
 async function handleApply() {
+  if (applying.value) return
+  applying.value = true
   try {
     await applyJob(route.params.id, {})
     ElNotification.success({ title: '投递成功', message: `已投递「${job.title}」- ${job.company}` })
   } catch (e) {
     console.error('投递失败', e)
-    ElNotification.error({ title: '投递失败', message: e?.result?.message || '请稍后重试' })
-  }
+    ElNotification.error({ title: '投递失败', message: e?.result?.message || e?.message || '请稍后重试' })
+  } finally { applying.value = false }
 }
 
 function handleViewCompany() {
-  ElNotification.info({ title: job.company, message: '暂未开放独立企业主页，可在职位列表查看该企业发布的岗位' })
+  if (job.companyId) router.push(`/companies/${job.companyId}`)
 }
 
 async function handleFavorite() {
+  if (favoriting.value) return
+  favoriting.value = true
   try {
-    await favoriteJob(route.params.id)
-    ElNotification.success({ title: '已收藏', message: job.title })
+    const next = !job.isFavorited
+    await (next ? favoriteJob(job.id) : unfavoriteJob(job.id))
+    job.isFavorited = next
+    ElNotification.success({ title: next ? '已收藏' : '已取消收藏', message: job.title })
   } catch (e) {
-    console.error('收藏失败', e)
-    ElNotification.error({ title: '收藏失败', message: '请稍后重试' })
-  }
+    ElNotification.error({ title: '操作失败', message: e.message })
+  } finally { favoriting.value = false }
 }
 
 function handleSimilarClick(sim) {
@@ -451,7 +460,7 @@ watch(
   margin: 0 0 12px;
   font-size: 28px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text);
   line-height: 1.3;
   letter-spacing: 0.5px;
 }
@@ -476,14 +485,14 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--text-soft);
   font-size: 14px;
 }
 
 .meta-icon {
   width: 16px;
   height: 16px;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--text-soft);
 }
 
 .apply-btn-top {
@@ -500,28 +509,28 @@ watch(
   gap: 12px;
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line);
 }
 
 .company-line {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--text-soft);
   font-size: 14px;
 }
 
 .company-name {
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--text);
   font-weight: 600;
 }
 
 .dot {
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--text-soft);
 }
 
 .publish-time {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--text-soft);
   font-size: 13px;
 }
 
@@ -556,7 +565,7 @@ watch(
   margin: 0 0 24px;
   font-size: 20px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text);
   padding-left: 12px;
   border-left: 3px solid #6366f1;
 }
@@ -573,7 +582,7 @@ watch(
   margin: 0 0 14px;
   font-size: 16px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--text);
 }
 
 .block-list {
@@ -586,7 +595,7 @@ watch(
   position: relative;
   padding-left: 20px;
   margin-bottom: 10px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--text-soft);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -626,13 +635,13 @@ watch(
   margin: 0 0 4px;
   font-size: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text);
 }
 
 .company-card-sub {
   margin: 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--text-soft);
 }
 
 .company-stats {
@@ -646,7 +655,7 @@ watch(
   justify-content: space-between;
   align-items: center;
   padding: 10px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--line);
 }
 
 .company-stats li:last-child {
@@ -654,12 +663,12 @@ watch(
 }
 
 .stat-label {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--text-soft);
   font-size: 13px;
 }
 
 .stat-value {
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--text);
   font-size: 13px;
   font-weight: 500;
 }
@@ -679,7 +688,7 @@ watch(
   margin: 0 0 18px;
   font-size: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text);
 }
 
 .similar-list {
@@ -701,7 +710,7 @@ watch(
 
 .similar-item:hover {
   background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: var(--text-soft);
   transform: translateY(-1px);
 }
 
@@ -716,7 +725,7 @@ watch(
 .similar-job-title {
   font-size: 14px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -738,7 +747,7 @@ watch(
 
 .similar-company {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--text-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -746,7 +755,7 @@ watch(
 
 .similar-meta {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--text-soft);
   white-space: nowrap;
 }
 
@@ -757,10 +766,10 @@ watch(
   left: 0;
   right: 0;
   z-index: 50;
-  background: rgba(15, 15, 25, 0.72);
+  background: var(--glass-bg-strong);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line);
   padding: 14px 24px;
 }
 
@@ -781,7 +790,7 @@ watch(
 
 .bar-salary-label {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--text-soft);
 }
 
 .bar-salary-value {

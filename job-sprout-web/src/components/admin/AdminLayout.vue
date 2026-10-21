@@ -95,7 +95,7 @@
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           </router-link>
           <div class="admin-user">
-            <div class="admin-avatar">{{ (user.userInfo?.username || 'A').charAt(0) }}</div>
+            <div class="admin-avatar"><img v-if="user.userInfo?.avatar" :src="imageUrl(user.userInfo.avatar)" alt="头像" class="w-full h-full object-cover rounded-[inherit]" /><span v-else>{{ (user.userInfo?.username || 'A').charAt(0) }}</span></div>
             <div v-if="!isCollapsed" class="hidden md:block">
               <div class="text-sm font-semibold">{{ user.userInfo?.username || '管理员' }}</div>
               <div class="text-[10px]" style="color:var(--text-mute)">超级管理员</div>
@@ -113,6 +113,7 @@
 </template>
 
 <script setup>
+import { imageUrl } from '@/api/file'
 import { ref, computed } from 'vue'
 import { useRoute, RouterView, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'

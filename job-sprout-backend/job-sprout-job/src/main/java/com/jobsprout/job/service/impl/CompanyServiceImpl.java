@@ -14,6 +14,8 @@ import com.jobsprout.job.mapper.CompanyMapper;
 import com.jobsprout.job.mapper.JobApplyMapper;
 import com.jobsprout.job.mapper.JobMapper;
 import com.jobsprout.job.service.CompanyService;
+import com.jobsprout.job.service.CompanyPublishingPolicy;
+import java.util.Objects;
 import com.jobsprout.job.vo.CompanyApplyVO;
 import com.jobsprout.job.vo.CompanyDashboardVO;
 import com.jobsprout.job.vo.CompanyVO;
@@ -42,16 +44,28 @@ public class CompanyServiceImpl extends ServiceImpl<CompanyMapper, CompanyEntity
     }
 
     @Override
+    public CompanyVO getCompanyDetail(Long companyId) {
+        return toVO(baseMapper.selectById(companyId));
+    }
+
+    @Override
+    public JobVO getOwnJobDetail(Long userId, Long jobId) {
+        ownedJob(userId, jobId);
+        return jobMapper.selectJobDetail(jobId);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public CompanyVO updateCompanyInfo(Long userId, CompanyDTO request) {
         CompanyEntity company = getOrCreateCompany(userId);
         // 更换认证材料后重新进入待审核状态。
-        if (request.getLicenseUrl() != null && !request.getLicenseUrl().equals(company.getLicenseUrl())) {
+        if (Integer.valueOf(2).equals(company.getAuditStatus())
+                || !Objects.equals(request.getCompanyName(), company.getCompanyName())
+                || !Objects.equals(request.getLicenseUrl(), company.getLicenseUrl())) {
             company.setAuditStatus(0);
             company.setAuditRemark("");
         }
         BeanUtils.copyProperties(request, company);
-        company.setId(company.getId());
         company.setUserId(userId);
         baseMapper.updateById(company);
         return toVO(baseMapper.selectById(company.getId()));
@@ -68,6 +82,7 @@ public class CompanyServiceImpl extends ServiceImpl<CompanyMapper, CompanyEntity
     @Transactional(rollbackFor = Exception.class)
     public JobVO createJob(Long userId, JobDTO request) {
         CompanyEntity company = getOrCreateCompany(userId);
+        CompanyPublishingPolicy.requireApproved(company);
         JobEntity job = new JobEntity();
         BeanUtils.copyProperties(request, job);
         job.setCompanyId(company.getId());
@@ -86,8 +101,13 @@ public class CompanyServiceImpl extends ServiceImpl<CompanyMapper, CompanyEntity
     @Override
     @Transactional(rollbackFor = Exception.class)
     public JobVO updateJob(Long userId, Long id, JobDTO request) {
+        CompanyPublishingPolicy.requireApproved(getOrCreateCompany(userId));
         JobEntity job = ownedJob(userId, id);
         BeanUtils.copyProperties(request, job);
+        // 修改内容后重新审核，避免修改已通过职位直接对外展示。
+        job.setAuditStatus(0);
+        job.setAuditRemark("");
+        job.setStatus(1);
         job.setId(id);
         jobMapper.updateById(job);
         return jobMapper.selectJobDetail(id);
@@ -104,6 +124,14 @@ public class CompanyServiceImpl extends ServiceImpl<CompanyMapper, CompanyEntity
     @Transactional(rollbackFor = Exception.class)
     public void toggleJobStatus(Long userId, Long id, Integer status) {
         JobEntity job = ownedJob(userId, id);
+        if (status == null || (status != 0 && status != 1)) throw new BusinessException("职位状态不合法");
+        if (status == 1) {
+            CompanyPublishingPolicy.requireApproved(getOrCreateCompany(userId));
+            if (!Integer.valueOf(1).equals(job.getAuditStatus())) {
+                throw new BusinessException("职位审核未通过，请编辑后重新提交审核");
+            }
+        }
+        // 撤销只下架，保留职位和历史投递；待审核职位也允许撤销。
         job.setStatus(status);
         jobMapper.updateById(job);
     }
@@ -185,7 +213,7 @@ public class CompanyServiceImpl extends ServiceImpl<CompanyMapper, CompanyEntity
         }
         company = new CompanyEntity();
         company.setUserId(userId);
-        company.setCompanyName("待完善企业");
+        company.setCompanyName("");
         company.setStatus(1);
         company.setAuditStatus(0);
         company.setDeleted(0);

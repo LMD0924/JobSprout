@@ -695,3 +695,32 @@ html.dark .auth-card{
   .auth-card{border-radius:24px;padding:24px!important}
   .app-topbar{top:8px;margin-top:8px;width:calc(100% - 16px)}
 }
+
+/* 弹窗共用欢迎页的磨砂材质；兼容现有业务弹窗的布局类。 */
+.sprout-dialog-overlay, html body .modal-overlay {
+  position: fixed; inset: 0; z-index: 3000 !important; display: flex;
+  align-items: center; justify-content: center; padding: 20px;
+  background: rgba(18, 18, 40, .28) !important;
+  backdrop-filter: blur(12px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(120%) !important;
+}
+.sprout-dialog-panel, html body .modal-overlay .modal-card,
+html body .modal-overlay .modal-card-detail {
+  background: var(--glass-bg-strong) !important; color: var(--text) !important;
+  border: 1px solid var(--glass-border) !important; border-radius: 24px !important;
+  backdrop-filter: blur(32px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
+  box-shadow: 0 30px 90px -24px rgba(18, 18, 50, .35) !important;
+}
+.sprout-dialog-panel { width: 100%; max-height: 90dvh; overflow-y: auto; outline: none; }
+.sprout-dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 24px 28px 16px; }
+.sprout-dialog-header h2 { font-size: 20px; font-weight: 750; }
+.sprout-dialog-close { width: 32px; height: 32px; border-radius: 10px; background: var(--card-soft); font-size: 24px; color: var(--text-soft); cursor: pointer; }
+.sprout-dialog-body { padding: 8px 28px 24px; }
+.sprout-dialog-footer { padding: 18px 28px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+.glass-dialog-enter-active, .glass-dialog-leave-active { transition: opacity .2s ease; }
+.glass-dialog-enter-active .sprout-dialog-panel { transition: transform .2s ease; }
+.glass-dialog-enter-from, .glass-dialog-leave-to { opacity: 0; }
+.glass-dialog-enter-from .sprout-dialog-panel { transform: translateY(12px) scale(.98); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .glass-dialog-enter-active, .glass-dialog-leave-active { transition: none; } }

@@ -219,8 +219,9 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import { ref, computed, onMounted } from 'vue'
-import { ElNotification, ElMessageBox } from 'element-plus'
+import { ElNotification } from 'element-plus'
 import NavBar from '@/components/NavBar.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
 import { getPendingJobs, auditJob, updateJobStatus } from '@/api/admin'
@@ -408,7 +409,7 @@ async function confirmReject() {
 
 async function offlineJob(job) {
   try {
-    await ElMessageBox.confirm(
+    await confirmDialog(
       `确定要将「${job.title}」下线吗？下线后该职位将不再展示。`,
       '下线职位',
       { confirmButtonText: '确认下线', cancelButtonText: '取消', type: 'warning' }

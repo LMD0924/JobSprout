@@ -140,8 +140,7 @@
             <div v-if="viewingCompany" class="flex flex-col gap-4">
               <div v-if="viewingCompany.licenseUrl" class="mb-4">
                 <p class="text-sm font-semibold mb-2">营业执照</p>
-                <el-image :src="imageUrl(viewingCompany.licenseUrl)" :preview-src-list="[imageUrl(viewingCompany.licenseUrl)]"
-                  preview-teleported fit="contain" style="width:100%;height:180px" />
+                <img :src="imageUrl(viewingCompany.licenseUrl)" alt="营业执照" class="max-w-full rounded-xl" />
               </div>
               <!-- 企业头部 -->
               <div class="flex items-center gap-4 p-4 rounded-xl" style="background:var(--bg-deep)">
@@ -259,8 +258,11 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import { ref, computed, onMounted } from 'vue'
-import { ElNotification, ElMessageBox } from 'element-plus'
+import { useRouter } from 'vue-router'
+const router = useRouter()
+import { ElNotification } from 'element-plus'
 import { imageUrl } from '@/api/file'
 import NavBar from '@/components/NavBar.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
@@ -395,13 +397,12 @@ function formatDate(d) {
 }
 
 function viewCompany(c) {
-  viewingCompany.value = c
-  showDetailModal.value = true
+  router.push(`/companies/${c.id}`)
 }
 
 async function approveCompany(c) {
   try {
-    await ElMessageBox.confirm(`确认通过「${c.name}」的企业认证申请吗？`, '通过认证', {
+    await confirmDialog(`确认通过「${c.name}」的企业认证申请吗？`, '通过认证', {
       confirmButtonText: '确认通过',
       cancelButtonText: '取消',
       type: 'success',
@@ -443,7 +444,7 @@ async function confirmReject() {
 
 async function freezeCompany(c) {
   try {
-    await ElMessageBox.confirm(`确认冻结「${c.name}」吗？冻结后该企业将无法继续招聘。`, '冻结企业', {
+    await confirmDialog(`确认冻结「${c.name}」吗？冻结后该企业将无法继续招聘。`, '冻结企业', {
       confirmButtonText: '确认冻结',
       cancelButtonText: '取消',
       type: 'warning',

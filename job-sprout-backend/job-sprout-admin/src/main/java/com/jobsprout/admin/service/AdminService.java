@@ -35,7 +35,7 @@ public interface AdminService {
 
     IPage<AdminCompanyVO> getCompanyPage(long current, long size);
 
-    void auditCompany(Long id, String action);
+    void auditCompany(Long id, String action, String reason);
 
     void updateCompanyStatus(Long id, Integer status);
 

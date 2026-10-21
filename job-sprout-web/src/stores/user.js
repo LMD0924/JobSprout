@@ -12,11 +12,15 @@ export const useUserStore = defineStore('user', () => {
     if (nextToken) localStorage.setItem('token', nextToken)
     if (info) localStorage.setItem('userInfo', JSON.stringify(info))
   }
+  function updateUserInfo(info) {
+    userInfo.value = { ...userInfo.value, ...info }
+    localStorage.setItem('userInfo', JSON.stringify(userInfo.value))
+  }
   function logout() {
     token.value = ''
     userInfo.value = null
     localStorage.removeItem('token')
     localStorage.removeItem('userInfo')
   }
-  return { token, userInfo, role, setSession, logout }
+  return { token, userInfo, role, setSession, updateUserInfo, logout }
 })

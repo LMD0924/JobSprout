@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted } from 'vue'
 import { RouterView } from 'vue-router'
+import GlassConfirmHost from './components/GlassConfirmHost.vue'
 import CursorEffect from './components/CursorEffect.vue'
 import PageTransition from './components/PageTransition.vue'
 import ErrorBoundary from './components/ErrorBoundary.vue'
@@ -19,4 +20,5 @@ onMounted(() => {
     <RouterView />
   </ErrorBoundary>
   <PageTransition />
+  <GlassConfirmHost />
 </template>

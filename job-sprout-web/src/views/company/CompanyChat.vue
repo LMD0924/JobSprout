@@ -270,7 +270,7 @@
     </div>
 
     <!-- ============ 面试邀请弹窗 ============ -->
-    <el-dialog v-model="interviewDialog" title="发送面试邀请" width="480px" class="iv-dialog" :close-on-click-modal="false">
+    <GlassDialog v-model="interviewDialog" title="发送面试邀请" width="480px" class="iv-dialog" :close-on-click-modal="false">
       <el-form :model="interviewForm" label-width="80px">
         <el-form-item label="面试时间">
           <el-date-picker
@@ -293,14 +293,15 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="interviewDialog = false">取消</el-button>
-        <el-button type="primary" @click="sendInterview">发送邀请</el-button>
+        <button class="btn-ghost px-5 py-2.5 rounded-xl" @click="interviewDialog = false">取消</button>
+        <button class="btn-brand px-5 py-2.5 rounded-xl" @click="sendInterview">发送邀请</button>
       </template>
-    </el-dialog>
+    </GlassDialog>
   </div>
 </template>
 
 <script setup>
+import GlassDialog from '@/components/GlassDialog.vue'
 import { ref, computed, reactive, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { ElNotification } from 'element-plus'
 import ImageUpload from '@/components/ImageUpload.vue'

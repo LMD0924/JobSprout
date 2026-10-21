@@ -1,21 +1,25 @@
 -- 增量升级，不删除现有数据；旧单用户通知保留原样，不推测群发对象。
 USE job_sprout;
 CREATE TABLE IF NOT EXISTS operation_log (
-    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    operator_id BIGINT NOT NULL,
-    operator_name VARCHAR(50) NOT NULL,
-    operator_role VARCHAR(20) NOT NULL,
-    action VARCHAR(50) NOT NULL,
-    target_type VARCHAR(50) NOT NULL,
-    target_id BIGINT NULL,
-    detail VARCHAR(1000) NULL,
-    ip VARCHAR(64) NULL,
-    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted TINYINT NOT NULL DEFAULT 0,
-    KEY idx_operation_time (create_time, id),
-    KEY idx_operation_operator (operator_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='管理员操作日志';
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    operator_id    BIGINT                DEFAULT NULL COMMENT '操作人 sys_user.id',
+    operator_name  VARCHAR(50)           DEFAULT NULL COMMENT '操作人用户名',
+    role           VARCHAR(10)           DEFAULT NULL COMMENT '操作人角色',
+    module         VARCHAR(50)           DEFAULT NULL COMMENT '功能模块',
+    operation      VARCHAR(200)          DEFAULT NULL COMMENT '操作描述',
+    request_method VARCHAR(10)           DEFAULT NULL COMMENT 'HTTP 方法',
+    request_url    VARCHAR(500)          DEFAULT NULL COMMENT '请求地址',
+    request_param  TEXT                  DEFAULT NULL COMMENT '请求参数（摘要）',
+    ip             VARCHAR(50)           DEFAULT NULL COMMENT 'IP 地址',
+    status         TINYINT      NOT NULL DEFAULT 1 COMMENT '1=成功 0=失败',
+    error_msg      VARCHAR(1000)         DEFAULT NULL COMMENT '失败原因',
+    cost_time      BIGINT       NOT NULL DEFAULT 0 COMMENT '耗时(ms)',
+    create_time    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_operator (operator_id),
+    KEY idx_module (module),
+    KEY idx_create_time (create_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志表';
 
 CREATE TABLE IF NOT EXISTS notification_broadcast (
     id           BIGINT       NOT NULL AUTO_INCREMENT,

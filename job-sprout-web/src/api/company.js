@@ -20,3 +20,7 @@ export const updateResumeStatus = (id, status) => request.patch(`/company/resume
 export const getDashboardStats = () => request.get('/company/dashboard')
 export const getRecentApplications = () => request.get('/company/dashboard/recent')
 export const getInterviewSchedule = (range) => request.get('/company/dashboard/schedule', { params: { range } })
+
+// 独立企业主页与企业自有职位详情（含审核信息）。
+export const getCompanyDetail = (id) => request.get(`/company/${id}`)
+export const getCompanyJobDetail = (id) => request.get(`/company/jobs/${id}`)

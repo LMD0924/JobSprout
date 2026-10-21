@@ -272,8 +272,9 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { ElNotification, ElMessageBox } from 'element-plus'
+import { confirmDialog } from '@/utils/dialog'
+import { ref, computed, onMounted, watch } from 'vue'
+import { ElNotification } from 'element-plus'
 import NavBar from '@/components/NavBar.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
 import { getUsers, updateUserStatus, deleteUser as deleteUserApi } from '@/api/admin'
@@ -304,6 +305,7 @@ const users = ref([])
 function normalizeUser(u) {
   return {
     ...u,
+    username: u.username || '',
     role: String(u.role || '').toLowerCase(),
     status: Number(u.status) === 0 ? 'disabled' : 'active',
     applications: u.applications || 0,
@@ -313,16 +315,16 @@ function normalizeUser(u) {
 async function loadUsers() {
   loading.value = true
   try {
-    const res = await getUsers({
-      keyword: searchQuery.value || undefined,
-      role: filterRole.value || undefined,
-      status: filterStatus.value || undefined,
-      sortBy: sortBy.value,
-      page: 1,
-      size: 1000,
-    })
-    const d = res.data
-    const list = Array.isArray(d) ? d : (d && Array.isArray(d.records) ? d.records : [])
+    // 页面本地筛选需要完整数据，按服务端分页读取，避免 maxLimit 截断。
+    const list = []
+    let page = 1
+    while (true) {
+      const { data } = await getUsers({ page, size: 100 })
+      const records = Array.isArray(data) ? data : (data?.records || [])
+      list.push(...records)
+      if (Array.isArray(data) || !records.length || list.length >= Number(data?.total || 0)) break
+      page++
+    }
     users.value = list.map(normalizeUser)
   } catch (e) {
     console.error('用户列表加载失败', e)
@@ -331,6 +333,9 @@ async function loadUsers() {
     loading.value = false
   }
 }
+
+onMounted(loadUsers)
+watch([searchQuery, filterRole, filterStatus, sortBy], () => { currentPage.value = 1 })
 
 const userStats = computed(() => [
   { label: '总用户', value: users.value.length, color: 'var(--brand)' },
@@ -444,7 +449,7 @@ async function toggleStatus(u) {
 
 async function deleteUser(u) {
   try {
-    await ElMessageBox.confirm(`确认删除用户「${u.nickname || u.username}」吗？此操作不可恢复。`, '删除确认', {
+    await confirmDialog(`确认删除用户「${u.nickname || u.username}」吗？此操作不可恢复。`, '删除确认', {
       type: 'warning',
       confirmButtonText: '确认删除',
       cancelButtonText: '取消',

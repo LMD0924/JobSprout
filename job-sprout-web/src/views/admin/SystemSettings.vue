@@ -366,11 +366,11 @@
                       <div class="text-sm font-semibold">{{ log.operatorName }}</div>
                       <div class="text-xs" style="color:var(--text-mute)">管理员</div>
                     </td>
-                    <td><span class="log-type-tag">{{ log.action }}</span></td>
-                    <td class="text-sm">{{ log.targetType }} {{ log.targetId ? `#${log.targetId}` : '' }}</td>
+                    <td><span class="log-type-tag">{{ log.operation }}</span></td>
+                    <td class="text-sm">{{ log.module }}</td>
                     <td class="text-sm" style="color:var(--text-mute)">{{ formatDate(log.createTime) }}</td>
                     <td class="text-sm" style="color:var(--text-mute)">{{ log.ip }}</td>
-                    <td class="text-sm" style="color:var(--text-soft)">{{ log.detail }}</td>
+                    <td class="text-sm" style="color:var(--text-soft)">{{ log.requestParam }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -467,8 +467,9 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { ElNotification, ElMessageBox } from 'element-plus'
+import { ElNotification } from 'element-plus'
 import ImageUpload from '@/components/ImageUpload.vue'
 import { imageUrl } from '@/api/file'
 import NavBar from '@/components/NavBar.vue'
@@ -577,7 +578,7 @@ async function toggleAdmin(a) {
 
 async function deleteAdmin(a) {
   try {
-    await ElMessageBox.confirm("确认删除管理员「" + a.nickname + "」吗？此操作不可恢复。", "删除确认", {
+    await confirmDialog("确认删除管理员「" + a.nickname + "」吗？此操作不可恢复。", "删除确认", {
       type: "warning", confirmButtonText: "确认删除", cancelButtonText: "取消",
     })
     await deleteUser(a.id)
@@ -686,7 +687,7 @@ function saveWord() {
 }
 async function deleteWord(w) {
   try {
-    await ElMessageBox.confirm(`确认从词库中删除「${w.word}」吗？`, '删除确认', {
+    await confirmDialog(`确认从词库中删除「${w.word}」吗？`, '删除确认', {
       type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消',
     })
     sensitiveWords.value = sensitiveWords.value.filter(i => i.id !== w.id)

@@ -81,3 +81,9 @@ npm run build
 ```
 
 后端测试使用临时图片目录与隔离的 H2 数据库，不修改现有业务库。浏览器页面检查使用隔离的接口样例，不代表现有 Nacos/MySQL 环境已完成联调。
+
+### 操作日志表结构
+
+操作日志统一使用 `sql/init.sql` 中第 13 张表的原始结构：角色 `role`、模块 `module`、操作 `operation`、摘要 `request_param`。
+实体不再映射 `operator_role / action / target_type / target_id / detail / update_time / deleted`；目标 ID 放入摘要。
+已有数据库符合该建表定义时，重启 admin 服务并更新前端即可，不需要重建表或执行额外迁移。数据库中额外的可空字段不会影响实体读写。

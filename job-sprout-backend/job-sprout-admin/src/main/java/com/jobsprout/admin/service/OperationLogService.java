@@ -36,21 +36,26 @@ public class OperationLogService {
         }
         String username = mapper.findUsername(operatorId);
         if (username == null) throw new BusinessException(ResultCode.UNAUTHORIZED, "账号不存在");
+        long startedAt = System.nanoTime();
         operation.run();
         OperationLog log = new OperationLog();
         log.setOperatorId(operatorId);
         log.setOperatorName(username);
-        log.setOperatorRole("ADMIN");
-        log.setAction(action);
-        log.setTargetType(targetType);
-        log.setTargetId(targetId);
-        log.setDetail(detail);
+        log.setRole("ADMIN");
+        log.setOperation(action);
+        log.setModule(targetType);
+        log.setRequestParam((targetId == null ? "" : "目标 ID=" + targetId + "；") + detail);
+        log.setRequestMethod(request.getMethod());
+        // 只记录路径，不记录可能携带令牌或敏感信息的查询字符串。
+        String uri = request.getRequestURI();
+        log.setRequestUrl(uri.substring(0, Math.min(uri.length(), 500)));
+        log.setStatus(1);
+        log.setCostTime((System.nanoTime() - startedAt) / 1_000_000);
         // 网关覆盖此头，避免将客户端自报的 IP 作为审计依据。
         String ip = request.getHeader("X-Client-IP");
-        log.setIp(ip == null ? request.getRemoteAddr() : ip.substring(0, Math.min(ip.length(), 64)));
+        if (ip == null) ip = request.getRemoteAddr();
+        log.setIp(ip.substring(0, Math.min(ip.length(), 50)));
         log.setCreateTime(LocalDateTime.now());
-        log.setUpdateTime(log.getCreateTime());
-        log.setDeleted(0);
         mapper.insert(log);
     }
 
@@ -63,8 +68,8 @@ public class OperationLogService {
             String keyword = search.trim();
             if (keyword.length() > 100) throw new BusinessException("搜索关键词过长");
             query.and(q -> q.like(OperationLog::getOperatorName, keyword)
-                    .or().like(OperationLog::getAction, keyword)
-                    .or().like(OperationLog::getTargetType, keyword));
+                    .or().like(OperationLog::getOperation, keyword)
+                    .or().like(OperationLog::getModule, keyword));
         }
         query.orderByDesc(OperationLog::getCreateTime).orderByDesc(OperationLog::getId);
         return mapper.selectPage(new Page<>(pageNum, pageSize), query);

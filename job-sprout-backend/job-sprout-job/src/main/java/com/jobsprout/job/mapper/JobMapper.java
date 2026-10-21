@@ -34,7 +34,7 @@ public interface JobMapper extends BaseMapper<JobEntity> {
             + "j.create_time AS createTime, j.update_time AS updateTime, "
             + "ci.company_name AS companyName, ci.logo AS companyLogo, ci.industry, ci.size AS scale "
             + "FROM job j LEFT JOIN company_info ci ON ci.id = j.company_id AND ci.deleted = 0 "
-            + "WHERE j.deleted = 0 AND j.status = 1 AND j.audit_status = 1 "
+            + "WHERE j.deleted = 0 AND j.status = 1 AND j.audit_status = 1 AND ci.status = 1 AND ci.audit_status = 1 "
             + "<if test='keyword != null and keyword != \"\"'>"
             + "AND (j.title LIKE CONCAT('%', #{keyword}, '%') OR j.description LIKE CONCAT('%', #{keyword}, '%')) "
             + "</if> "
@@ -78,7 +78,7 @@ public interface JobMapper extends BaseMapper<JobEntity> {
             + "j.create_time AS createTime, j.update_time AS updateTime, "
             + "ci.company_name AS companyName, ci.logo AS companyLogo, ci.industry, ci.size AS scale "
             + "FROM job j LEFT JOIN company_info ci ON ci.id = j.company_id AND ci.deleted = 0 "
-            + "WHERE j.deleted = 0 AND j.status = 1 AND j.audit_status = 1 "
+            + "WHERE j.deleted = 0 AND j.status = 1 AND j.audit_status = 1 AND ci.status = 1 AND ci.audit_status = 1 "
             + "ORDER BY j.hot DESC, j.create_time DESC LIMIT 5")
     List<JobVO> recommendJobs();
 

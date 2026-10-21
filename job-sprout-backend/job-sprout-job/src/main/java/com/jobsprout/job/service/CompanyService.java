@@ -20,6 +20,10 @@ public interface CompanyService extends IService<CompanyEntity> {
     /** 获取当前企业信息。 */
     CompanyVO getCompanyInfo(Long userId);
 
+    CompanyVO getCompanyDetail(Long companyId);
+
+    JobVO getOwnJobDetail(Long userId, Long jobId);
+
     /** 更新企业信息。 */
     CompanyVO updateCompanyInfo(Long userId, CompanyDTO request);
 

@@ -27,6 +27,7 @@ public class JobController {
     /** 分页搜索职位（支持关键词、城市、薪资、经验、标签、排序筛选）。 */
     @GetMapping
     public Result<Page<JobVO>> search(
+            @RequestHeader(value = "X-User-Id", required = false) String userId,
             @RequestParam(defaultValue = "1") long page,
             @RequestParam(defaultValue = "10") long pageSize,
             @RequestParam(required = false) String search,
@@ -35,7 +36,7 @@ public class JobController {
             @RequestParam(required = false) String exp,
             @RequestParam(required = false) String tag,
             @RequestParam(required = false) String sort) {
-        return Result.success(jobService.searchJobs(page, pageSize, search, city, salary, exp, tag, sort));
+        return Result.success(jobService.searchJobs(page, pageSize, search, city, salary, exp, tag, sort, optionalUserId(userId)));
     }
 
     /** 查看职位详情。 */
@@ -98,7 +99,7 @@ public class JobController {
                                     @RequestHeader(value = "X-Role", required = false) String role,
                                     @PathVariable Long id) {
         requireRole(role, "STUDENT");
-        return Result.success(jobService.toggleFavorite(requireUserId(userId), id));
+        return Result.success(jobService.setFavorite(requireUserId(userId), id, true));
     }
 
     /** 取消收藏（仅学生）。 */
@@ -107,7 +108,7 @@ public class JobController {
                                    @RequestHeader(value = "X-Role", required = false) String role,
                                    @PathVariable Long id) {
         requireRole(role, "STUDENT");
-        jobService.toggleFavorite(requireUserId(userId), id);
+        jobService.setFavorite(requireUserId(userId), id, false);
         return Result.success();
     }
 

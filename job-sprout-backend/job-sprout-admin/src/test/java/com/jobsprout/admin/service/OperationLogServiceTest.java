@@ -18,6 +18,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.web.context.request.*;
 import javax.sql.DataSource;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** 使用真实事务和 SQL 验证业务变更与日志原子提交，不依赖运行中的 Nacos/MySQL。 */
@@ -54,17 +56,22 @@ class OperationLogServiceTest {
     @Autowired DataSource dataSource;
     JdbcTemplate jdbc;
 
-    @BeforeEach void setup() {
+    @BeforeEach void setup() throws Exception {
         jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("DROP ALL OBJECTS");
         jdbc.execute("CREATE TABLE sys_user(id BIGINT PRIMARY KEY, username VARCHAR(50), deleted INT)");
         jdbc.update("INSERT INTO sys_user VALUES (1, 'admin-test', 0)");
         jdbc.execute("CREATE TABLE business_state(id INT PRIMARY KEY, status INT)");
         jdbc.update("INSERT INTO business_state VALUES (1, 0)");
-        jdbc.execute("CREATE TABLE operation_log(id BIGINT AUTO_INCREMENT PRIMARY KEY, operator_id BIGINT, "
-                + "operator_name VARCHAR(50), operator_role VARCHAR(20), action VARCHAR(50), target_type VARCHAR(50), "
-                + "target_id BIGINT, detail VARCHAR(1000), ip VARCHAR(64), create_time TIMESTAMP, update_time TIMESTAMP, deleted INT)");
+        // 使用项目实际初始化 SQL，避免手工测试表与部署表各自演变。
+        Path sqlPath = Path.of(System.getProperty("basedir", "."), "../sql/init.sql");
+        String sql = Files.readString(sqlPath);
+        int begin = sql.indexOf("CREATE TABLE operation_log (");
+        String ddl = sql.substring(begin, sql.indexOf(";", begin) + 1);
+        jdbc.execute(ddl);
         MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setMethod("PATCH");
+        request.setRequestURI("/api/admin/users/2/status");
         request.addHeader("X-User-Id", "1");
         request.addHeader("X-Role", "ADMIN");
         request.addHeader("X-Client-IP", "127.0.0.1");
@@ -76,8 +83,20 @@ class OperationLogServiceTest {
         service.execute("修改状态", "用户", 2L, "状态=1", () -> jdbc.update("UPDATE business_state SET status=1"));
         assertEquals(1, jdbc.queryForObject("SELECT status FROM business_state", Integer.class));
         assertEquals("admin-test", jdbc.queryForObject("SELECT operator_name FROM operation_log", String.class));
+        assertEquals("ADMIN", jdbc.queryForObject("SELECT role FROM operation_log", String.class));
+        assertEquals("用户", jdbc.queryForObject("SELECT module FROM operation_log", String.class));
+        assertEquals("目标 ID=2；状态=1", jdbc.queryForObject("SELECT request_param FROM operation_log", String.class));
+        assertEquals("PATCH", jdbc.queryForObject("SELECT request_method FROM operation_log", String.class));
+        assertEquals("/api/admin/users/2/status", jdbc.queryForObject("SELECT request_url FROM operation_log", String.class));
         assertEquals(1, service.page(1, 10, "修改状态").getRecords().size());
+        assertEquals(1, service.page(1, 10, "用户").getRecords().size());
         assertThrows(BusinessException.class, () -> service.page(1, 101, null));
+    }
+
+    @Test void toleratesExtraNullableOperatorRoleColumnInExistingDatabase() {
+        jdbc.execute("ALTER TABLE operation_log ADD COLUMN operator_role VARCHAR(50) NULL");
+        service.execute("审核企业", "企业", 12L, "审核=approve", () -> {});
+        assertEquals("ADMIN", service.page(1, 10, null).getRecords().get(0).getRole());
     }
 
     @Test void failedBusinessOperationRollsBackAndDoesNotRecordSuccess() {

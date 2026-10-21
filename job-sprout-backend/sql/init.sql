@@ -451,20 +451,3 @@ ALTER TABLE interview            AUTO_INCREMENT = 100;
 UPDATE interview_experience SET audit_status = 1;
 
 ALTER TABLE interview_experience AUTO_INCREMENT = 100;
-
-CREATE TABLE IF NOT EXISTS operation_log (
-    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    operator_id BIGINT NOT NULL,
-    operator_name VARCHAR(50) NOT NULL,
-    operator_role VARCHAR(20) NOT NULL,
-    action VARCHAR(50) NOT NULL,
-    target_type VARCHAR(50) NOT NULL,
-    target_id BIGINT NULL,
-    detail VARCHAR(1000) NULL,
-    ip VARCHAR(64) NULL,
-    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted TINYINT NOT NULL DEFAULT 0,
-    KEY idx_operation_time (create_time, id),
-    KEY idx_operation_operator (operator_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='管理员操作日志';

@@ -335,7 +335,7 @@ async function apply(job) {
     ElNotification({ title: '投递成功', message: `已投递「${job.title}」- ${job.company}`, type: 'success' })
   } catch (e) {
     console.error('投递失败', e)
-    ElNotification.error({ title: '投递失败', message: e?.result?.message || '请稍后重试' })
+    ElNotification.error({ title: '投递失败', message: e?.result?.message || e?.message || '请稍后重试' })
   }
 }
 

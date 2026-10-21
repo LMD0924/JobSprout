@@ -180,6 +180,12 @@ const router = createRouter({
       meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
     },
 
+    {
+      path: '/companies/:id',
+      name: 'company-detail',
+      component: () => import('@/views/CompanyDetailView.vue'),
+      meta: { requiresAuth: true },
+    },
     // =================== 404 兜底 ===================
     {
       path: '/:pathMatch(.*)*',

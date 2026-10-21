@@ -151,6 +151,7 @@ public class AdminServiceImpl implements AdminService {
     @Transactional(rollbackFor = Exception.class)
     public void auditJob(Long id, String action, String reason) {
         int auditStatus = parseAuditAction(action);
+        if (auditStatus == 2 && (reason == null || reason.isBlank())) throw new BusinessException("请填写审核未通过的原因");
         int rows = adminMapper.auditJob(id, auditStatus, reason);
         if (rows == 0) {
             throw new BusinessException(ResultCode.NOT_FOUND, "职位不存在");
@@ -179,9 +180,10 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void auditCompany(Long id, String action) {
+    public void auditCompany(Long id, String action, String reason) {
         int auditStatus = parseAuditAction(action);
-        int rows = adminMapper.auditCompany(id, auditStatus, null);
+        if (auditStatus == 2 && (reason == null || reason.isBlank())) throw new BusinessException("请填写审核未通过的原因");
+        int rows = adminMapper.auditCompany(id, auditStatus, reason);
         if (rows == 0) {
             throw new BusinessException(ResultCode.NOT_FOUND, "企业不存在");
         }

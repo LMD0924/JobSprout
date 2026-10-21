@@ -17,6 +17,10 @@
         <p class="text-lg" style="color:var(--text-soft)">发布、管理你的招聘职位，跟踪每个职位的招聘数据</p>
       </section>
 
+      <section v-if="!canPublish" class="glass-card p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div><p class="font-bold">{{ company?.status === 0 ? '企业已被冻结' : '企业审核通过后才可发布职位' }}</p><p class="text-sm mt-2" style="color:var(--text-soft)">{{ company?.auditRemark }}</p></div>
+        <router-link to="/company/profile" class="btn-ghost px-4 py-2 rounded-xl">完善企业资料 →</router-link>
+      </section>
       <!-- ============ 统计卡 ============ -->
       <section class="reveal mb-6">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -37,7 +41,7 @@
         <div class="text-sm" style="color:var(--text-soft)">
           共 <span class="font-bold" style="color:var(--brand)">{{ filteredJobs.length }}</span> 个职位
         </div>
-        <button class="btn-brand px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2" @click="openPublishModal">
+        <button class="btn-brand px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2" :disabled="!canPublish" @click="openPublishModal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           发布职位
         </button>
@@ -77,6 +81,10 @@
             <div class="salary-text flex-shrink-0">{{ job.salary }}</div>
           </div>
 
+          <div class="text-sm" style="color:var(--text-soft)">
+            <span>{{ auditLabel(job.auditStatus) }}</span>
+            <p v-if="Number(job.auditStatus) === 2" class="mt-2 whitespace-pre-wrap">未通过原因：{{ job.auditRemark || '' }}</p>
+          </div>
           <!-- 元信息 -->
           <div class="job-meta">
             <div class="meta-item">
@@ -112,16 +120,16 @@
               <div class="job-stat">{{ job.publishTime }}</div>
             </div>
             <div class="job-actions">
-              <button class="action-btn" title="编辑" @click="openEditModal(job)">
+              <button class="btn-ghost px-3 rounded-xl text-xs" @click="viewDetail(job)">查看详情</button>
+              <button class="action-btn" title="编辑并重新提交审核" :disabled="!canPublish" @click="openEditModal(job)">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>
               </button>
-              <button v-if="job.status === 'active'" class="action-btn warn" title="下线" @click="handleOffline(job)">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <button v-if="Number(job.rawStatus) === 1" class="btn-ghost px-3 rounded-xl text-xs" title="撤销发布" :disabled="operationIds.has(job.id)" @click="handleOffline(job)">撤销发布
               </button>
-              <button v-else-if="job.status === 'offline'" class="action-btn ok" title="重新上线" @click="handleOnline(job)">
+              <button v-else-if="Number(job.auditStatus) === 1 && canPublish" class="action-btn ok" title="重新上线" :disabled="operationIds.has(job.id)" @click="handleOnline(job)">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
               </button>
-              <button class="action-btn" title="复制" @click="handleCopy(job)">
+              <button class="action-btn" title="复制" :disabled="!canPublish || saving" @click="handleCopy(job)">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               </button>
               <button class="action-btn" title="查看投递" @click="viewApplications(job)">
@@ -154,14 +162,7 @@
       </div>
 
       <!-- ============ 发布/编辑职位弹窗 ============ -->
-      <transition name="modal">
-        <div v-if="showPublishModal" class="modal-overlay" @click.self="closePublishModal">
-          <div class="modal-card glass">
-            <div class="flex items-center justify-between mb-5">
-              <h3 class="text-lg font-bold">{{ editingJob ? '编辑职位' : '发布职位' }}</h3>
-              <button class="modal-close" @click="closePublishModal">&times;</button>
-            </div>
-
+      <GlassDialog v-model="showPublishModal" :title="editingJob ? '编辑职位' : '发布职位'" :close-on-click-modal="false">
             <div class="form-grid">
               <!-- 职位名称 -->
               <div class="form-field span-2">
@@ -248,13 +249,20 @@
             <!-- 操作 -->
             <div class="flex justify-end gap-3 mt-6 pt-4" style="border-top:1px solid var(--line)">
               <button class="btn-ghost px-5 py-2.5 rounded-xl text-sm font-semibold" @click="closePublishModal">取消</button>
-              <button class="btn-brand px-6 py-2.5 rounded-xl text-sm font-semibold" @click="saveJob">
+              <button class="btn-brand px-6 py-2.5 rounded-xl text-sm font-semibold" :disabled="saving" @click="saveJob">
                 {{ editingJob ? '保存修改' : '发布并提交审核' }}
               </button>
             </div>
-          </div>
+      </GlassDialog>
+      <GlassDialog v-model="detailOpen" title="职位详情与审核进度" width="760px">
+        <div v-if="detail" class="space-y-5">
+          <h3 class="text-2xl font-bold">{{ detail.title }}</h3>
+          <p style="color:var(--brand)">{{ detail.salary }} · {{ auditLabel(detail.auditStatus) }} · {{ detail.status === 1 ? '已提交发布' : '已撤销发布' }}</p>
+          <div class="p-4 rounded-xl" style="background:var(--card-soft)"><p class="font-semibold">审核说明</p><p class="mt-2 whitespace-pre-wrap" style="color:var(--text-soft)">{{ detail.auditRemark || (detail.auditStatus === 1 ? '审核已通过' : detail.auditStatus === 0 ? '等待管理员审核' : '') }}</p></div>
+          <dl class="grid grid-cols-2 gap-4 text-sm"><div v-for="[key,label] in [['city','城市'],['location','工作地点'],['experience','经验'],['education','学历'],['nature','工作性质'],['hiringCount','招聘人数'],['tags','技能标签'],['publishTime','发布时间']]" :key="key"><dt style="color:var(--text-soft)">{{ label }}</dt><dd class="mt-1 min-h-5">{{ detail[key] ?? '' }}</dd></div></dl>
+          <section v-for="[key,label] in [['description','职位描述'],['responsibilities','岗位职责'],['requirements','任职要求'],['bonus','加分项']]" :key="key"><h4 class="font-bold mb-2">{{ label }}</h4><p class="whitespace-pre-wrap leading-7" style="color:var(--text-soft)">{{ detail[key] }}</p></section>
         </div>
-      </transition>
+      </GlassDialog>
     </div>
   </div>
 </template>
@@ -263,10 +271,14 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElNotification } from 'element-plus'
+import GlassDialog from '@/components/GlassDialog.vue'
+import { confirmDialog } from '@/utils/dialog'
 import NavBar from '@/components/NavBar.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
 import {
   getCompanyJobs,
+  getCompanyInfo,
+  getCompanyJobDetail,
   createCompanyJob,
   updateCompanyJob,
   toggleJobStatus,
@@ -283,6 +295,28 @@ const filterCity = ref('')
 const page = ref(1)
 const pageSize = 6
 const loading = ref(false)
+const saving = ref(false)
+const company = ref(null)
+const canPublish = computed(() => company.value?.status === 1 && company.value?.auditStatus === 1)
+const detail = ref(null)
+const detailOpen = ref(false)
+const operationIds = ref(new Set())
+function auditLabel(status) { return { 0: '待审核', 1: '审核通过', 2: '审核未通过' }[status] || '' }
+async function viewDetail(job) {
+  try {
+    detail.value = (await getCompanyJobDetail(job.id)).data
+    detailOpen.value = true
+  } catch (e) { ElNotification.error({ title: '详情加载失败', message: e.message }) }
+}
+async function loadCompany() {
+  try { company.value = (await getCompanyInfo()).data }
+  catch (e) { ElNotification.error({ title: '企业认证信息加载失败', message: e.message }) }
+}
+function requireApproved() {
+  if (canPublish.value) return true
+  ElNotification.warning({ title: '暂不能发布职位', message: company.value?.auditRemark || '请先完善企业资料并通过审核。' })
+  return false
+}
 
 const cities = ['北京', '上海', '深圳', '杭州', '广州', '成都', '南京', '武汉']
 const experienceOptions = ['应届', '1-3年', '3-5年', '5-10年', '不限']
@@ -314,6 +348,7 @@ function parseList(v) {
 
 // auditStatus: 0待审 1通过 2拒绝；status: 1在招 0下架
 function composeStatus(j) {
+  if (Number(j.status) === 0) return 'offline'
   if (Number(j.auditStatus) === 0) return 'pending'
   if (Number(j.auditStatus) === 2) return 'rejected'
   return Number(j.status) === 1 ? 'active' : 'offline'
@@ -336,6 +371,7 @@ function normalizeJob(j) {
     tags: parseTags(j.tags),
     status: composeStatus(j),
     auditStatus: j.auditStatus,
+    auditRemark: j.auditRemark,
     rawStatus: j.status,
     views: 0,
     applications: j.applyCount ?? 0,
@@ -349,9 +385,15 @@ const jobs = ref([])
 async function loadJobs() {
   loading.value = true
   try {
-    const res = await getCompanyJobs({ page: 1, pageSize: 1000 })
-    const d = res.data
-    const records = Array.isArray(d) ? d : (d && Array.isArray(d.records) ? d.records : [])
+    const records = []
+    let nextPage = 1
+    while (true) {
+      const { data } = await getCompanyJobs({ page: nextPage, pageSize: 100 })
+      const batch = Array.isArray(data) ? data : (data?.records || [])
+      records.push(...batch)
+      if (Array.isArray(data) || !batch.length || records.length >= Number(data?.total || 0)) break
+      nextPage++
+    }
     jobs.value = records.map(normalizeJob)
   } catch (e) {
     console.error('企业职位加载失败', e)
@@ -361,7 +403,7 @@ async function loadJobs() {
   }
 }
 
-onMounted(loadJobs)
+onMounted(() => { loadJobs(); loadCompany() })
 
 // ============ 统计卡 ============
 const stats = computed(() => [
@@ -417,36 +459,44 @@ function statusLabel(s) {
 
 // ============ 职位操作 ============
 async function handleOffline(job) {
+  if (operationIds.value.has(job.id)) return
+  try { await confirmDialog(`确认撤销「${job.title}」的发布吗？职位将下架，历史投递仍会保留。`, '撤销发布') }
+  catch { return }
+  operationIds.value.add(job.id)
   try {
     await toggleJobStatus(job.id, 0)
-    ElNotification.success({ title: '已下线', message: `「${job.title}」已下线` })
+    ElNotification.success({ title: '已撤销发布', message: `「${job.title}」已下架，历史投递已保留` })
     loadJobs()
   } catch (e) {
     console.error('下线失败', e)
-    ElNotification.error({ title: '操作失败', message: e?.result?.message || '职位下线失败' })
-  }
+    ElNotification.error({ title: '操作失败', message: e?.message || '职位下线失败' })
+  } finally { operationIds.value.delete(job.id) }
 }
 
 async function handleOnline(job) {
+  if (operationIds.value.has(job.id)) return
+  operationIds.value.add(job.id)
   try {
     await toggleJobStatus(job.id, 1)
     ElNotification.success({ title: '已重新上线', message: `「${job.title}」已重新上线` })
     loadJobs()
   } catch (e) {
     console.error('上线失败', e)
-    ElNotification.error({ title: '操作失败', message: e?.result?.message || '职位上线失败' })
-  }
+    ElNotification.error({ title: '操作失败', message: e?.message || '职位上线失败' })
+  } finally { operationIds.value.delete(job.id) }
 }
 
 async function handleCopy(job) {
+  if (!requireApproved() || saving.value) return
+  saving.value = true
   try {
     await createCompanyJob(buildPayload(job, job.title + '（副本）'))
     ElNotification.success({ title: '复制成功', message: `已复制「${job.title}」，新职位进入审核` })
     loadJobs()
   } catch (e) {
     console.error('复制失败', e)
-    ElNotification.error({ title: '复制失败', message: e?.result?.message || '请稍后重试' })
-  }
+    ElNotification.error({ title: '复制失败', message: e?.message || '请稍后重试' })
+  } finally { saving.value = false }
 }
 
 function viewApplications() {
@@ -483,11 +533,13 @@ function resetForm() {
 }
 
 function openPublishModal() {
+  if (!requireApproved()) return
   resetForm()
   showPublishModal.value = true
 }
 
 function openEditModal(job) {
+  if (!requireApproved()) return
   form.value = {
     title: job.title,
     salaryMin: job.salaryMin ?? '',
@@ -547,12 +599,14 @@ function buildPayload(source, title) {
 }
 
 async function saveJob() {
+  if (saving.value || !requireApproved()) return
   if (!form.value.title.trim()) { ElNotification.warning({ title: '请填写职位名称' }); return }
   if (!form.value.salaryMin || !form.value.salaryMax) { ElNotification.warning({ title: '请填写完整薪资范围' }); return }
   if (!form.value.city) { ElNotification.warning({ title: '请选择城市' }); return }
   if (!form.value.experience) { ElNotification.warning({ title: '请选择经验要求' }); return }
   if (!form.value.education) { ElNotification.warning({ title: '请选择学历要求' }); return }
 
+  saving.value = true
   try {
     const payload = buildPayload(form.value)
     if (editingJob.value) {
@@ -566,8 +620,8 @@ async function saveJob() {
     loadJobs()
   } catch (e) {
     console.error('职位保存失败', e)
-    ElNotification.error({ title: '保存失败', message: e?.result?.message || '请稍后重试' })
-  }
+    ElNotification.error({ title: '保存失败', message: e?.message || '请稍后重试' })
+  } finally { saving.value = false }
 }
 </script>
 

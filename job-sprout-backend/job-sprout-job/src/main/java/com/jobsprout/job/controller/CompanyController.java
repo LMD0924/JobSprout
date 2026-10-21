@@ -22,7 +22,7 @@ import java.util.List;
 
 /**
  * 企业管理接口，覆盖企业信息、职位管理、简历处理及工作台数据。
- * 所有接口仅限企业身份（X-Role=COMPANY）访问。
+ * 管理接口仅限企业身份；独立企业详情允许所有登录用户查看。
  */
 @RestController
 @RequestMapping("/api/company")
@@ -36,6 +36,22 @@ public class CompanyController {
                                      @RequestHeader(value = "X-Role", required = false) String role) {
         requireRole(role, "COMPANY");
         return Result.success(companyService.getCompanyInfo(requireUserId(userId)));
+    }
+
+    /** 独立企业详情：所有登录身份都可查看完整企业资料。 */
+    @GetMapping("/{id}")
+    public Result<CompanyVO> detail(@RequestHeader(value = "X-User-Id", required = false) String userId,
+                                    @PathVariable Long id) {
+        requireUserId(userId);
+        return Result.success(companyService.getCompanyDetail(id));
+    }
+
+    @GetMapping("/jobs/{id}")
+    public Result<JobVO> ownJob(@RequestHeader(value = "X-User-Id", required = false) String userId,
+                                @RequestHeader(value = "X-Role", required = false) String role,
+                                @PathVariable Long id) {
+        requireRole(role, "COMPANY");
+        return Result.success(companyService.getOwnJobDetail(requireUserId(userId), id));
     }
 
     /** 更新企业信息。 */

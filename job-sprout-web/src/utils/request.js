@@ -33,6 +33,11 @@ request.interceptors.response.use(
   },
   (error) => {
     if (error.response?.status === 401) handleUnauthorized()
+    const result = error.response?.data
+    if (result && typeof result === 'object') {
+      error.result = result
+      if (result.message) error.message = result.message
+    }
     return Promise.reject(error)
   },
 )

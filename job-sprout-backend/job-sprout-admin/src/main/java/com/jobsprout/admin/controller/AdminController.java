@@ -147,7 +147,7 @@ public class AdminController {
         requireAdmin(role);
         requireUserId(userId);
         operationLogService.execute("审核企业", "企业", id, "审核=" + dto.getAction(),
-                () -> adminService.auditCompany(id, dto.getAction()));
+                () -> adminService.auditCompany(id, dto.getAction(), dto.getReason()));
         return Result.success();
     }
 

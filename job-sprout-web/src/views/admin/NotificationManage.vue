@@ -307,8 +307,9 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import { ref, computed, onMounted, watch } from 'vue'
-import { ElNotification, ElMessageBox } from 'element-plus'
+import { ElNotification } from 'element-plus'
 import NavBar from '@/components/NavBar.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
 import { getNotifications, createNotification, deleteNotification } from '@/api/admin'
@@ -493,7 +494,7 @@ function viewMessage(m) {
 
 async function withdrawMessage(m) {
   try {
-    await ElMessageBox.confirm(`确定要撤回消息「${m.title}」吗？撤回后用户将看不到该消息。`, '撤回确认',
+    await confirmDialog(`确定要撤回消息「${m.title}」吗？撤回后用户将看不到该消息。`, '撤回确认',
       { confirmButtonText: '确认撤回', cancelButtonText: '取消', type: 'warning' })
   } catch { return }
   try {

@@ -15,6 +15,9 @@ import com.jobsprout.job.mapper.JobApplyMapper;
 import com.jobsprout.job.mapper.JobFavoriteMapper;
 import com.jobsprout.job.mapper.JobMapper;
 import com.jobsprout.job.service.JobService;
+import com.jobsprout.job.service.CompanyPublishingPolicy;
+import java.util.HashSet;
+import java.util.Set;
 import com.jobsprout.job.vo.JobVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
@@ -35,7 +38,7 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, JobEntity> implements
 
     @Override
     public Page<JobVO> searchJobs(long pageNum, long pageSize, String search, String city,
-                                  String salary, String exp, String tag, String sort) {
+                                  String salary, String exp, String tag, String sort, Long userId) {
         Integer salaryMin = null;
         Integer salaryMax = null;
         if (salary != null && !salary.isBlank()) {
@@ -49,7 +52,10 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, JobEntity> implements
             }
         }
         Page<JobVO> page = new Page<>(safePage(pageNum), safeSize(pageSize));
-        return baseMapper.searchJobs(page, search, city, salaryMin, salaryMax, exp, tag, sort);
+        Page<JobVO> result = baseMapper.searchJobs(page, search, city, salaryMin, salaryMax, exp, tag, sort);
+        Set<Long> favorites = userId == null ? Set.of() : new HashSet<>(favoriteMapper.selectFavoriteJobIds(userId));
+        result.getRecords().forEach(job -> job.setIsFavorited(favorites.contains(job.getId())));
+        return result;
     }
 
     @Override
@@ -68,6 +74,7 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, JobEntity> implements
     @Transactional(rollbackFor = Exception.class)
     public JobVO createJob(Long userId, JobDTO request) {
         CompanyEntity company = requireCompanyByUserId(userId);
+        CompanyPublishingPolicy.requireApproved(company);
         JobEntity job = new JobEntity();
         BeanUtils.copyProperties(request, job);
         job.setCompanyId(company.getId());
@@ -86,8 +93,12 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, JobEntity> implements
     @Override
     @Transactional(rollbackFor = Exception.class)
     public JobVO updateJob(Long userId, Long id, JobDTO request) {
+        CompanyPublishingPolicy.requireApproved(requireCompanyByUserId(userId));
         JobEntity job = ownedJob(userId, id);
         BeanUtils.copyProperties(request, job);
+        job.setAuditStatus(0);
+        job.setAuditRemark("");
+        job.setStatus(1);
         job.setId(id);
         baseMapper.updateById(job);
         return baseMapper.selectJobDetail(id);
@@ -107,21 +118,17 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, JobEntity> implements
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean toggleFavorite(Long userId, Long jobId) {
-        JobFavoriteEntity existing = favoriteMapper.selectOne(new LambdaQueryWrapper<JobFavoriteEntity>()
-                .eq(JobFavoriteEntity::getUserId, userId)
-                .eq(JobFavoriteEntity::getJobId, jobId)
-                .last("LIMIT 1"));
-        if (existing != null) {
-            favoriteMapper.deleteById(existing.getId());
-            return false;
+    public boolean setFavorite(Long userId, Long jobId, boolean favorite) {
+        if (favorite) {
+            if (baseMapper.selectById(jobId) == null) {
+                throw new BusinessException(ResultCode.NOT_FOUND, "职位不存在");
+            }
+            // 唯一键 user_id + job_id：恢复软删除记录，重复收藏也保持已收藏。
+            favoriteMapper.saveFavorite(userId, jobId);
+        } else {
+            favoriteMapper.removeFavorite(userId, jobId);
         }
-        JobFavoriteEntity fav = new JobFavoriteEntity();
-        fav.setUserId(userId);
-        fav.setJobId(jobId);
-        fav.setDeleted(0);
-        favoriteMapper.insert(fav);
-        return true;
+        return favorite;
     }
 
     @Override
@@ -132,6 +139,7 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, JobEntity> implements
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void applyJob(Long userId, Long jobId, Long resumeId) {
+        if (resumeId == null) throw new BusinessException("简历不能为空");
         JobEntity job = baseMapper.selectById(jobId);
         if (job == null || job.getDeleted() == 1) {
             throw new BusinessException(ResultCode.NOT_FOUND, "职位不存在或已下架");
@@ -139,6 +147,7 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, JobEntity> implements
         if (job.getStatus() != 1 || job.getAuditStatus() != 1) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "该职位暂不可投递");
         }
+        CompanyPublishingPolicy.requireApproved(companyMapper.selectById(job.getCompanyId()));
         if (applyMapper.countUserResume(resumeId, userId) == 0) {
             throw new BusinessException(ResultCode.NOT_FOUND, "简历不存在或不属于当前用户");
         }

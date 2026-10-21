@@ -27,7 +27,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public Result<Void> handleMethodArgumentNotValid(MethodArgumentNotValidException exception) {
         String message = exception.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + "：" + error.getDefaultMessage())
+                .map(error -> error.getDefaultMessage()).distinct()
                 .collect(Collectors.joining("；"));
         log.warn("参数校验失败：{}", message);
         return Result.fail(ResultCode.BAD_REQUEST, message);
@@ -37,7 +37,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BindException.class)
     public Result<Void> handleBindException(BindException exception) {
         String message = exception.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + "：" + error.getDefaultMessage())
+                .map(error -> error.getDefaultMessage()).distinct()
                 .collect(Collectors.joining("；"));
         log.warn("表单绑定失败：{}", message);
         return Result.fail(ResultCode.BAD_REQUEST, message);
