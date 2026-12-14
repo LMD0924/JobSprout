@@ -176,6 +176,7 @@ const sectionLinks = {
     { label: 'AI 面试', to: '/ai-interview' },
     { label: '简历诊断', to: '/resume-diagnose' },
     { label: '数据看板', to: '/data-dashboard' },
+    { label: '立方看板', to: '/cube-dashboard' },
     { label: '面经社区', to: '/experience-community' },
     { label: '投递', to: '/applications' },
     { label: '消息', to: '/messages' },

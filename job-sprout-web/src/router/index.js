@@ -102,6 +102,12 @@ const router = createRouter({
       meta: { requiresAuth: true, section: 'student' },
     },
     {
+      path: '/cube-dashboard',
+      name: 'cube-dashboard',
+      component: () => import('@/views/CubeDashboardView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
       path: '/credit',
       name: 'credit',
       component: () => import('@/views/CreditView.vue'),

@@ -21,9 +21,20 @@
     <div class="relative max-w-[1400px] mx-auto px-6 md:px-10 pt-36 pb-24">
       <!-- 页面标题 -->
       <section class="reveal mb-10">
-        <div class="text-sm font-medium mb-3" style="color:var(--brand)">— 数据驾驶舱</div>
-        <h1 class="text-4xl md:text-5xl font-black tracking-tight mb-4">求职数据驾驶舱</h1>
-        <p class="text-lg" style="color:var(--text-soft)">用数据看清求职进展，让每一步都更有方向</p>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div class="text-sm font-medium mb-3" style="color:var(--brand)">— 数据驾驶舱</div>
+            <h1 class="text-4xl md:text-5xl font-black tracking-tight mb-4">求职数据驾驶舱</h1>
+            <p class="text-lg" style="color:var(--text-soft)">用数据看清求职进展，让每一步都更有方向</p>
+          </div>
+          <router-link to="/cube-dashboard" class="cube-entry-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 7v10l9 5 9-5V7"/><path d="M12 12v10"/>
+            </svg>
+            立体魔方看板
+            <span class="cube-entry-arrow">→</span>
+          </router-link>
+        </div>
       </section>
 
       <!-- 核心指标 -->
@@ -420,4 +431,16 @@ onBeforeUnmount(() => {
 .chart-box {
   width: 100%;
 }
+.cube-entry-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 12px 18px; border-radius: 14px; text-decoration: none;
+  font-size: 14px; font-weight: 700; white-space: nowrap;
+  color: #fff; background: linear-gradient(135deg, #5B4BE0, #7C6BFF);
+  box-shadow: 0 12px 26px -10px rgba(91,75,224,.7);
+  transition: transform .25s, box-shadow .25s;
+}
+.cube-entry-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 32px -10px rgba(91,75,224,.85); }
+.cube-entry-btn svg { width: 20px; height: 20px; }
+.cube-entry-arrow { font-size: 18px; transition: transform .25s; }
+.cube-entry-btn:hover .cube-entry-arrow { transform: translateX(3px); }
 </style>
