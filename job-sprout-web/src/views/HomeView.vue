@@ -93,48 +93,6 @@
         </div>
       </section>
 
-      <!-- ============ 管理员 & 企业入口 ============ -->
-      <section class="mb-20">
-        <div class="grid md:grid-cols-2 gap-5">
-          <router-link to="/company/dashboard" class="reveal admin-entry glass-card p-8 flex items-center gap-6" style="--entry-color:#06b6d4">
-            <div class="admin-entry-icon" style="background:color-mix(in srgb,#06b6d4 14%,transparent);color:#06b6d4">
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/><circle cx="12" cy="9" r="1"/><circle cx="12" cy="13" r="1"/><circle cx="12" cy="17" r="1"/></svg>
-            </div>
-            <div class="flex-1">
-              <div class="text-xl font-black mb-1">企业工作台</div>
-              <div class="text-sm" style="color:var(--text-soft)">职位管理 · 简历筛选 · 面试安排 · Offer 发放</div>
-            </div>
-            <div class="admin-entry-arrow" style="color:#06b6d4">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-            </div>
-          </router-link>
-          <router-link to="/admin/dashboard" class="reveal admin-entry glass-card p-8 flex items-center gap-6">
-            <div class="admin-entry-icon">
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>
-              </svg>
-            </div>
-            <div class="flex-1">
-              <div class="text-xl font-black mb-1">管理后台</div>
-              <div class="text-sm" style="color:var(--text-soft)">数据看板 · 用户管理 · 职位审核 · 系统配置</div>
-            </div>
-            <div class="admin-entry-arrow">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-            </div>
-          </router-link>
-        </div>
-
-        <!-- 企业端快捷导航 -->
-        <div class="reveal mt-4 flex flex-wrap gap-2.5">
-          <router-link v-for="item in companyNav" :key="item.path" :to="item.path"
-            class="company-nav-chip glass-card px-4 py-2.5 flex items-center gap-2 text-sm font-medium"
-            :style="{ '--chip-color': item.color }">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" v-html="item.icon"></svg>
-            <span>{{ item.label }}</span>
-          </router-link>
-        </div>
-      </section>
-
       <!-- ============ 求职进度看板 ============ -->
       <section class="mb-20">
         <div class="flex items-end justify-between mb-8 reveal">
@@ -380,15 +338,6 @@ const user = useUserStore()
 
 // 滚动动画（reveal + counter + magnetic）
 useScrollAnimations()
-
-// ============ 企业端快捷导航 ============
-const companyNav = [
-  { path: '/company/dashboard', label: '工作台', color: '#06b6d4', icon: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>' },
-  { path: '/company/jobs', label: '职位管理', color: '#f59e0b', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
-  { path: '/company/resumes', label: '简历管理', color: '#ec4899', icon: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>' },
-  { path: '/company/interviews', label: '面试管理', color: '#8b5cf6', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
-  { path: '/company/chat', label: '在线沟通', color: '#14b8a6', icon: '<path d="M3 12c0-3.9 4-7 9-7s9 3.1 9 7-4 7-9 7c-1.4 0-2.7-.2-3.9-.7L3 21l1.3-3.6C3.5 16.2 3 14.2 3 12z"/>' },
-]
 
 // ============ 顶部信息 ============
 const greeting = computed(() => {
@@ -903,86 +852,6 @@ html.dark .btn-ghost:hover { background: rgba(124, 107, 255, .18); }
   text-align: left;
 }
 .quick-action:active { transform: translateY(-1px) scale(.98); }
-
-/* ============ 企业端快捷导航 chip ============ */
-.company-nav-chip {
-  text-decoration: none;
-  color: var(--text);
-  border-radius: 12px;
-  transition: transform .25s, box-shadow .25s, border-color .25s, color .25s;
-}
-.company-nav-chip:hover {
-  transform: translateY(-2px);
-  color: var(--chip-color, var(--brand));
-  border-color: color-mix(in srgb, var(--chip-color, var(--brand)) 35%, var(--glass-border));
-  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--chip-color, var(--brand)) 30%, transparent);
-}
-.company-nav-chip svg { color: var(--chip-color, var(--brand)); }
-
-/* ============ 管理员入口 ============ */
-.admin-entry {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  text-decoration: none;
-  color: inherit;
-  position: relative;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--brand) 25%, var(--glass-border));
-  background: linear-gradient(135deg,
-    color-mix(in srgb, var(--brand) 8%, var(--glass-bg-strong)),
-    var(--glass-bg)
-  );
-}
-.admin-entry::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  right: -10%;
-  width: 300px;
-  height: 300px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--brand) 18%, transparent), transparent 70%);
-  pointer-events: none;
-}
-html.dark .admin-entry {
-  border-color: rgba(124, 107, 255, .25);
-  background: linear-gradient(135deg,
-    rgba(124, 107, 255, .08),
-    rgba(20, 20, 30, .45)
-  );
-}
-.admin-entry:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 24px 60px -12px var(--shadow-strong);
-  border-color: color-mix(in srgb, var(--brand) 45%, var(--glass-border));
-}
-html.dark .admin-entry:hover {
-  box-shadow: 0 24px 60px -12px rgba(124, 107, 255, .4);
-}
-.admin-entry-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--brand);
-  color: #fff;
-  flex-shrink: 0;
-  position: relative;
-  z-index: 1;
-}
-html.dark .admin-entry-icon { background: var(--accent); }
-.admin-entry-arrow {
-  color: var(--brand);
-  transition: transform .3s cubic-bezier(.16,1,.3,1);
-  position: relative;
-  z-index: 1;
-}
-html.dark .admin-entry-arrow { color: var(--accent); }
-.admin-entry:hover .admin-entry-arrow {
-  transform: translateX(6px);
-}
 
 /* ============ 看板 ============ */
 .kanban-item {

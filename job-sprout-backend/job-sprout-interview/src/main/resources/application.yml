@@ -1,3 +1,6 @@
+server:
+  port: 8087
+
 spring:
   main:
     web-application-type: servlet
@@ -10,12 +13,33 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 127.0.0.1:8848
+        server-addr: ${NACOS_SERVER:127.0.0.1:8848}
         group: DEFAULT_GROUP
+        username: ${NACOS_USER:nacos}
+        password: ${NACOS_PASSWORD:nacos}
       config:
-        server-addr: 127.0.0.1:8848
+        server-addr: ${NACOS_SERVER:127.0.0.1:8848}
         group: DEFAULT_GROUP
+        username: ${NACOS_USER:nacos}
+        password: ${NACOS_PASSWORD:nacos}
         file-extension: yaml
+  # 数据源本地兜底：原配置依赖 Nacos 的 job-sprout-common 下发，
+  # Docker / 空 Nacos 环境下该文件不存在，故在此显式声明（值与公共配置一致）。
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/job_sprout?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:0924}
+
+mybatis-plus:
+  mapper-locations: classpath:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
 
 knife4j:
   enable: true
@@ -23,3 +47,13 @@ knife4j:
     title: 职芽面试服务
     description: 面试安排与面经分享接口
     version: 1.0.0
+
+# 大模型配置：密钥只从环境变量读取，仓库中不保存明文。
+# 未配置 DEEPSEEK_API_KEY 时，AI 面试自动回落到内置题库 + 启发式评分。
+jobsprout:
+  llm:
+    api-key: ${DEEPSEEK_API_KEY:}
+    base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+    model: ${DEEPSEEK_MODEL:deepseek-flash}
+    timeout-seconds: ${DEEPSEEK_TIMEOUT:20}
+    max-tokens: ${DEEPSEEK_MAX_TOKENS:2500}

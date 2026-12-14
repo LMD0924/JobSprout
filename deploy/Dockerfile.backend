@@ -1,0 +1,30 @@
+# 通用后端镜像：通过 ARG MODULE 指定模块名，一次构建任意一个服务。
+# 多阶段构建：maven 编译 + JRE 运行，基于 Eclipse Temurin，原生支持 amd64 / arm64。
+FROM maven:3.9-eclipse-temurin-17 AS builder
+ARG MODULE
+WORKDIR /build
+COPY pom.xml ./
+COPY job-sprout-common/pom.xml job-sprout-common/
+COPY job-sprout-auth/pom.xml job-sprout-auth/
+COPY job-sprout-user/pom.xml job-sprout-user/
+COPY job-sprout-job/pom.xml job-sprout-job/
+COPY job-sprout-resume/pom.xml job-sprout-resume/
+COPY job-sprout-message/pom.xml job-sprout-message/
+COPY job-sprout-admin/pom.xml job-sprout-admin/
+COPY job-sprout-interview/pom.xml job-sprout-interview/
+COPY job-sprout-gateway/pom.xml job-sprout-gateway/
+# 先解析依赖并缓存，源码变动时跳过重复下载
+RUN mvn -B -q dependency:go-offline -pl job-sprout-${MODULE} -am || true
+COPY job-sprout-common/src job-sprout-common/src
+COPY job-sprout-${MODULE}/src job-sprout-${MODULE}/src
+RUN mvn -B -q package -pl job-sprout-${MODULE} -am -DskipTests
+
+FROM eclipse-temurin:17-jre-jammy
+ARG MODULE
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /build/job-sprout-${MODULE}/target/job-sprout-${MODULE}-1.0.0.jar /app/app.jar
+EXPOSE 8080
+ENV JAVA_OPTS="-Xms128m -Xmx384m"
+ENTRYPOINT ["sh","-c","exec java $JAVA_OPTS -Dfile.encoding=UTF-8 -jar /app/app.jar"]

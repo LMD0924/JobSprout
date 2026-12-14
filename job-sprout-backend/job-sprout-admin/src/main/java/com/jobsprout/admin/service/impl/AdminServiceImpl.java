@@ -269,7 +269,11 @@ public class AdminServiceImpl implements AdminService {
     public void createNotification(CreateNotificationDTO dto, Long senderId) {
         String type = dto.getType() == null ? "system" : dto.getType();
         String audience = dto.getAudience() == null ? "all" : dto.getAudience();
-        if (!List.of("all", "student", "company").contains(audience)) {
+        // 接收对象统一为角色标识；兼容旧值 student/company
+        if ("student".equalsIgnoreCase(audience)) audience = "STUDENT";
+        if ("company".equalsIgnoreCase(audience)) audience = "COMPANY";
+        if ("admin".equalsIgnoreCase(audience)) audience = "ADMIN";
+        if (!List.of("all", "STUDENT", "COMPANY", "ADMIN").contains(audience)) {
             throw new BusinessException("接收对象不合法");
         }
         if (!List.of("system", "announce", "activity").contains(type)) {
@@ -290,8 +294,7 @@ public class AdminServiceImpl implements AdminService {
         broadcastMapper.insert(broadcast);
         int count = "all".equals(audience)
                 ? adminMapper.insertNotificationsForAll(broadcast.getId(), dto.getTitle(), dto.getContent(), type)
-                : adminMapper.insertNotificationsForRole(broadcast.getId(), dto.getTitle(), dto.getContent(), type,
-                        "student".equals(audience) ? "STUDENT" : "COMPANY");
+                : adminMapper.insertNotificationsForRole(broadcast.getId(), dto.getTitle(), dto.getContent(), type, audience);
         broadcast.setTargetCount(count);
         broadcastMapper.updateById(broadcast);
     }

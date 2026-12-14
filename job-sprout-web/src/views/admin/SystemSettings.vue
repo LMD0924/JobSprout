@@ -375,11 +375,7 @@
                 </tbody>
               </table>
             </div>
-            <div class="flex items-center justify-between mt-4 gap-4 flex-wrap">
-              <span class="text-sm" style="color:var(--text-mute)">共 {{ logTotal }} 条记录</span>
-              <el-pagination class="log-pagination" v-model:current-page="logPage" :page-size="10" :total="logTotal"
-                layout="prev, pager, next" @current-change="loadOperationLogs" />
-            </div>
+            <Pagination v-model:page="logPage" v-model:page-size="logPageSize" :total="logTotal" @update:page="loadOperationLogs" @update:page-size="onLogSizeChange" />
           </div>
         </section>
       </div>
@@ -405,10 +401,9 @@
             <div class="form-field">
               <label class="form-label">角色</label>
               <select class="form-input" v-model="editingAdmin.role">
-                <option value="super">超级管理员</option>
-                <option value="admin">管理员</option>
-                <option value="operator">运营</option>
-                <option value="auditor">审核员</option>
+                <option value="STUDENT">普通用户</option>
+                <option value="COMPANY">企业</option>
+                <option value="ADMIN">管理员</option>
               </select>
             </div>
             <div class="form-field" v-if="!editingAdmin.id">
@@ -473,6 +468,7 @@ import { ElNotification } from 'element-plus'
 import ImageUpload from '@/components/ImageUpload.vue'
 import { imageUrl } from '@/api/file'
 import NavBar from '@/components/NavBar.vue'
+import Pagination from '@/components/Pagination.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
 import { getSystemSettings, updateSystemSettings, getUsers, updateUserStatus, deleteUser, getOperationLogs } from '@/api/admin'
 useScrollAnimations()
@@ -527,10 +523,9 @@ function setSiteLogo(image) {
 const admins = ref([])
 
 const roles = [
-  { key: 'super', label: '超级管理员' },
-  { key: 'admin', label: '管理员' },
-  { key: 'operator', label: '运营' },
-  { key: 'auditor', label: '审核员' },
+  { key: 'STUDENT', label: '普通用户' },
+  { key: 'COMPANY', label: '企业' },
+  { key: 'ADMIN', label: '管理员' },
 ]
 const permMatrix = [
   { key: 'userManage', label: '用户管理', desc: '查看、编辑、禁用用户' },
@@ -541,12 +536,12 @@ const permMatrix = [
   { key: 'logs', label: '查看日志', desc: '查看管理员操作日志' },
 ]
 const permMap = reactive({
-  userManage: { super: true, admin: true, operator: false, auditor: false },
-  jobAudit: { super: true, admin: true, operator: false, auditor: true },
-  companyManage: { super: true, admin: true, operator: true, auditor: false },
-  contentAudit: { super: true, admin: true, operator: true, auditor: true },
-  settings: { super: true, admin: false, operator: false, auditor: false },
-  logs: { super: true, admin: true, operator: false, auditor: false },
+  userManage: { STUDENT: false, COMPANY: false, ADMIN: true },
+  jobAudit: { STUDENT: false, COMPANY: false, ADMIN: true },
+  companyManage: { STUDENT: false, COMPANY: false, ADMIN: true },
+  contentAudit: { STUDENT: false, COMPANY: false, ADMIN: true },
+  settings: { STUDENT: false, COMPANY: false, ADMIN: true },
+  logs: { STUDENT: false, COMPANY: false, ADMIN: true },
 })
 function togglePerm(pKey, rKey) {
   permMap[pKey][rKey] = !permMap[pKey][rKey]
@@ -555,7 +550,7 @@ function togglePerm(pKey, rKey) {
 const showAdminModal = ref(false)
 const editingAdmin = ref({})
 function openAddAdmin() {
-  editingAdmin.value = { role: 'auditor', status: 'active', password: '' }
+  editingAdmin.value = { role: 'ADMIN', status: 'active', password: '' }
   showAdminModal.value = true
 }
 function editAdmin(a) {
@@ -588,10 +583,14 @@ async function deleteAdmin(a) {
 }
 
 function roleLabel(r) {
-  return { super: "超级管理员", admin: "管理员", operator: "运营", auditor: "审核员" }[r] || "管理员"
+  return { STUDENT: '普通用户', COMPANY: '企业', ADMIN: '管理员', student: '普通用户', company: '企业', admin: '管理员' }[r] || '管理员'
 }
 function roleColor(r) {
-  return { super: "#ef4444", admin: "#f59e0b", operator: "#06b6d4", auditor: "#5B4BE0" }[r] || "#5B4BE0"
+  return {
+    STUDENT: '#06b6d4', student: '#06b6d4',
+    COMPANY: '#22c55e', company: '#22c55e',
+    ADMIN: '#5B4BE0', admin: '#5B4BE0', super: '#ef4444',
+  }[r] || '#5B4BE0'
 }
 function formatDate(d) {
   if (!d) return "—"
@@ -708,6 +707,7 @@ function notifyExport() {
 // 日志只从后端读取，不以浏览器本地数据代替审计记录。
 const operationLogs = ref([])
 const logPage = ref(1)
+const logPageSize = ref(10)
 const logTotal = ref(0)
 const logSearch = ref('')
 const logsLoading = ref(false)
@@ -718,7 +718,7 @@ async function loadOperationLogs() {
   logsLoading.value = true
   logsError.value = ''
   try {
-    const res = await getOperationLogs({ pageNum: logPage.value, pageSize: 10, search: logSearch.value.trim() })
+    const res = await getOperationLogs({ pageNum: logPage.value, pageSize: logPageSize.value, search: logSearch.value.trim() })
     if (requestId !== logRequestId) return
     operationLogs.value = res.data.records || []
     logTotal.value = Number(res.data.total || 0)
@@ -736,6 +736,9 @@ function searchLogs() {
   logPage.value = 1
   loadOperationLogs()
 }
+function onLogSizeChange() {
+  loadOperationLogs()
+}
 watch(activeMenu, (menu) => { if (menu === 'logs') loadOperationLogs() })
 
 async function loadAdmins() {
@@ -748,7 +751,7 @@ async function loadAdmins() {
         id: u.id,
         username: u.username,
         nickname: u.nickname || u.username,
-        role: "admin",
+        role: "ADMIN",
         status: u.status === 0 ? "disabled" : "active",
         createTime: u.createTime,
         lastLogin: "",
@@ -947,8 +950,9 @@ onMounted(() => {
   font-size: 12px;
   font-weight: 600;
 }
-.role-super { background: color-mix(in srgb, #ef4444 12%, transparent); color: #ef4444; }
-.role-admin { background: color-mix(in srgb, #f59e0b 12%, transparent); color: #f59e0b; }
+.role-STUDENT, .role-student { background: color-mix(in srgb, #06b6d4 12%, transparent); color: #06b6d4; }
+.role-COMPANY, .role-company { background: color-mix(in srgb, #22c55e 12%, transparent); color: #22c55e; }
+.role-ADMIN, .role-admin, .role-super { background: color-mix(in srgb, #5B4BE0 12%, transparent); color: #5B4BE0; }
 .role-operator { background: color-mix(in srgb, #06b6d4 12%, transparent); color: #06b6d4; }
 .role-auditor { background: color-mix(in srgb, #5B4BE0 12%, transparent); color: #5B4BE0; }
 

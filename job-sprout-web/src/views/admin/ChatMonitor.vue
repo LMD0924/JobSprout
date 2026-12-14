@@ -193,7 +193,7 @@
                       <div class="text-sm font-semibold truncate">{{ msg.content }}</div>
                       <div class="text-xs" style="color:var(--text-mute)">{{ msg.meta || '文件附件' }}</div>
                     </div>
-                    <button class="btn-ghost px-3 py-1 rounded-lg text-xs font-semibold">下载</button>
+                    <button class="btn-ghost px-3 py-1 rounded-lg text-xs font-semibold" @click="downloadMonitorFile(msg)">下载</button>
                   </div>
                   <div class="msg-time">{{ msg.time }}</div>
                 </div>
@@ -273,6 +273,7 @@ import { ElNotification } from 'element-plus'
 import NavBar from '@/components/NavBar.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
 import { getChatSessions, getChatMessages } from '@/api/admin'
+import { downloadFile } from '@/api/file'
 import { toDate, formatRelative } from '@/utils/format'
 
 useScrollAnimations()
@@ -366,17 +367,21 @@ async function loadMessages(c) {
       let type = 'text'
       if (m.type === 'image') type = 'image'
       else if (m.type === 'file' || m.type === 'resume') type = 'file'
-      let icon, iconColor, meta
+      let icon, iconColor, meta, content = m.content, url = ''
       if (type === 'file') {
         if (m.type === 'resume') {
           icon = '简历'; iconColor = '#5B4BE0'; meta = '简历附件'
         } else {
-          const ext = String(m.content || '').split('.').pop()
+          try {
+            const doc = JSON.parse(m.content)
+            if (doc && doc.url) { content = doc.name || '文件'; url = doc.url }
+          } catch { /* 兼容旧格式：纯文件名 */ }
+          const ext = String(content || '').split('.').pop()
           icon = ext && ext.length <= 4 ? ext.toUpperCase() : 'FILE'
           iconColor = '#ef4444'; meta = '文件附件'
         }
       }
-      return { from: isHr ? 'hr' : 'student', type, content: m.content, icon, iconColor, meta, time: fmtTime(m.createTime) }
+      return { from: isHr ? 'hr' : 'student', type, content, url, icon, iconColor, meta, time: fmtTime(m.createTime) }
     })
     messagesMap.value[c.id] = msgs
     c.messageCount = (res.data && res.data.total) || msgs.length
@@ -459,6 +464,18 @@ async function refreshList() {
 
 function exportRecords() { ElNotification.info({ title: '暂未开放', message: '记录导出功能暂未开放' }) }
 function exportConversation() { ElNotification.info({ title: '暂未开放', message: '本会话导出功能暂未开放' }) }
+
+async function downloadMonitorFile(msg) {
+  if (!msg.url) {
+    ElNotification.warning({ title: '无法下载', message: '该消息为历史记录，暂无文件地址' })
+    return
+  }
+  try {
+    await downloadFile(msg.url, msg.content)
+  } catch (e) {
+    ElNotification.error({ title: '下载失败', message: e?.message || '请重试' })
+  }
+}
 
 function addWord() {
   const w = newWord.value.trim()

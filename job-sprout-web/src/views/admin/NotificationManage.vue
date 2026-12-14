@@ -85,8 +85,9 @@
                 <label class="form-label">接收对象</label>
                 <select class="form-input" v-model="notice.audience">
                   <option value="all">全部用户</option>
-                  <option value="student">仅学生</option>
-                  <option value="company">仅企业</option>
+                  <option value="STUDENT">普通用户（学生）</option>
+                  <option value="COMPANY">企业</option>
+                  <option value="ADMIN">管理员</option>
                 </select>
               </div>
               <div class="form-field">
@@ -219,14 +220,7 @@
         </div>
 
         <!-- 分页 -->
-        <div class="pagination-bar mt-4 flex items-center justify-between">
-          <span class="text-sm" style="color:var(--text-mute)">共 {{ filteredMessages.length }} 条，每页 {{ pageSize }} 条</span>
-          <div class="flex items-center gap-2">
-            <button class="page-btn" :disabled="currentPage === 1" @click="currentPage--">上一页</button>
-            <button v-for="p in totalPages" :key="p" class="page-btn" :class="{ active: p === currentPage }" @click="currentPage = p">{{ p }}</button>
-            <button class="page-btn" :disabled="currentPage === totalPages" @click="currentPage++">下一页</button>
-          </div>
-        </div>
+        <Pagination v-model:page="currentPage" v-model:page-size="pageSize" :total="filteredMessages.length" />
       </div>
 
       <!-- ===== Tab 3: 推送模板 ===== -->
@@ -311,6 +305,7 @@ import { confirmDialog } from '@/utils/dialog'
 import { ref, computed, onMounted, watch } from 'vue'
 import { ElNotification } from 'element-plus'
 import NavBar from '@/components/NavBar.vue'
+import Pagination from '@/components/Pagination.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
 import { getNotifications, createNotification, deleteNotification } from '@/api/admin'
 
@@ -354,7 +349,12 @@ function typeLabel(t) {
   }[t] || t
 }
 function audienceLabel(a) {
-  return { all: '全部用户', student: '学生', company: '企业' }[a] || a
+  return {
+    all: '全部用户',
+    STUDENT: '普通用户', student: '普通用户',
+    COMPANY: '企业', company: '企业',
+    ADMIN: '管理员', admin: '管理员',
+  }[a] || a
 }
 function statusLabel(s) {
   return { sent: '已发送', pending: '待发送', withdrawn: '已撤回' }[s] || s
@@ -860,13 +860,16 @@ html.dark .main-tab.active {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-soft);
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
   cursor: pointer;
   transition: all .15s;
 }
-.row-btn:hover { background: var(--bg-deep); color: var(--brand); }
-.row-btn.approve:hover { background: color-mix(in srgb, #22c55e 12%, transparent); color: #22c55e; }
-.row-btn.danger:hover { background: color-mix(in srgb, #ef4444 12%, transparent); color: #ef4444; }
+.row-btn:hover { background: color-mix(in srgb, var(--brand) 20%, transparent); color: var(--brand); }
+.row-btn.approve { background: color-mix(in srgb, #22c55e 12%, transparent); color: #22c55e; }
+.row-btn.approve:hover { background: color-mix(in srgb, #22c55e 22%, transparent); }
+.row-btn.danger { background: color-mix(in srgb, #ef4444 12%, transparent); color: #ef4444; }
+.row-btn.danger:hover { background: color-mix(in srgb, #ef4444 22%, transparent); }
 
 /* 空状态 */
 .empty-state { padding: 48px 0; text-align: center; }

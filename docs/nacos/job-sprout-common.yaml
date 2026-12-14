@@ -1,0 +1,28 @@
+# 职芽 JobSprout - 全局公共配置
+# Data ID: job-sprout-common  Group: DEFAULT_GROUP
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/job_sprout?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: 0924
+
+mybatis-plus:
+  mapper-locations: classpath:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+knife4j:
+  enable: true
+
+jwt:
+  secret: JobSproutJwtSecretKeyChangeInProduction2026
+  expire: 604800000
+  header: Authorization
+  prefix: "Bearer "

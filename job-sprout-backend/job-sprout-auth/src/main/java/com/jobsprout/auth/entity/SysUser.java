@@ -22,6 +22,8 @@ public class SysUser {
     private String phone;
     private String avatar;
     private Integer status;
+    /** 信誉度（满分 100）。 */
+    private Integer creditScore;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
     @TableLogic

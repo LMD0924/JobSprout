@@ -120,14 +120,7 @@
       </div>
 
       <!-- 分页 -->
-      <div class="pagination-bar mt-4 flex items-center justify-between">
-        <span class="text-sm" style="color:var(--text-mute)">共 {{ filteredCompanies.length }} 条</span>
-        <div class="flex items-center gap-2">
-          <button class="page-btn" :disabled="currentPage === 1" @click="currentPage--">上一页</button>
-          <button v-for="p in totalPages" :key="p" class="page-btn" :class="{ active: p === currentPage }" @click="currentPage = p">{{ p }}</button>
-          <button class="page-btn" :disabled="currentPage === totalPages" @click="currentPage++">下一页</button>
-        </div>
-      </div>
+      <Pagination v-model:page="currentPage" v-model:page-size="pageSize" :total="filteredCompanies.length" />
 
       <!-- 企业详情弹窗 -->
       <transition name="modal">
@@ -265,6 +258,7 @@ const router = useRouter()
 import { ElNotification } from 'element-plus'
 import { imageUrl } from '@/api/file'
 import NavBar from '@/components/NavBar.vue'
+import Pagination from '@/components/Pagination.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
 import { getCompanies, auditCompany, updateCompanyStatus } from '@/api/admin'
 
@@ -615,14 +609,18 @@ async function unfreezeCompany(c) {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-soft);
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
   cursor: pointer;
   transition: all .15s;
 }
-.row-btn:hover { background: var(--bg-deep); color: var(--brand); }
-.row-btn.approve:hover { background: color-mix(in srgb, #22c55e 12%, transparent); color: #22c55e; }
-.row-btn.reject:hover { background: color-mix(in srgb, #ef4444 12%, transparent); color: #ef4444; }
-.row-btn.danger:hover { background: color-mix(in srgb, #ef4444 12%, transparent); color: #ef4444; }
+.row-btn:hover { background: color-mix(in srgb, var(--brand) 20%, transparent); color: var(--brand); }
+.row-btn.approve { background: color-mix(in srgb, #22c55e 12%, transparent); color: #22c55e; }
+.row-btn.approve:hover { background: color-mix(in srgb, #22c55e 22%, transparent); }
+.row-btn.reject { background: color-mix(in srgb, #ef4444 12%, transparent); color: #ef4444; }
+.row-btn.reject:hover { background: color-mix(in srgb, #ef4444 22%, transparent); }
+.row-btn.danger { background: color-mix(in srgb, #ef4444 12%, transparent); color: #ef4444; }
+.row-btn.danger:hover { background: color-mix(in srgb, #ef4444 22%, transparent); }
 
 /* 空状态 */
 .empty-state { padding: 48px 0; text-align: center; }

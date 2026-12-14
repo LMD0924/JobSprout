@@ -1,0 +1,16 @@
+# 职芽 JobSprout - 职位服务
+# Data ID: job-sprout-job  Group: DEFAULT_GROUP
+
+server:
+  port: 8083
+
+spring:
+  application:
+    name: job-sprout-job
+
+knife4j:
+  enable: true
+  openapi:
+    title: 职芽职位服务
+    description: 职位分类、职位发布与检索接口
+    version: 1.0.0

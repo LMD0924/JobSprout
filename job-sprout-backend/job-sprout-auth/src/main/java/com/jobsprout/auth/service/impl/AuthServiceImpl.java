@@ -3,8 +3,12 @@ package com.jobsprout.auth.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.jobsprout.auth.dto.LoginDTO;
 import com.jobsprout.auth.dto.RegisterDTO;
+import com.jobsprout.auth.entity.Role;
 import com.jobsprout.auth.entity.SysUser;
+import com.jobsprout.auth.entity.UserRole;
+import com.jobsprout.auth.mapper.RoleMapper;
 import com.jobsprout.auth.mapper.SysUserMapper;
+import com.jobsprout.auth.mapper.UserRoleMapper;
 import com.jobsprout.auth.service.AuthService;
 import com.jobsprout.auth.vo.LoginVO;
 import com.jobsprout.auth.vo.UserInfoVO;
@@ -21,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
     private final SysUserMapper userMapper;
+    private final RoleMapper roleMapper;
+    private final UserRoleMapper userRoleMapper;
     private final JwtUtil jwtUtil;
     private final BCryptPasswordEncoder passwordEncoder;
 
@@ -42,6 +48,14 @@ public class AuthServiceImpl implements AuthService {
         user.setDeleted(0);
         if (userMapper.insert(user) != 1) {
             throw new BusinessException(ResultCode.INTERNAL_ERROR, "注册失败，请稍后重试");
+        }
+        // 同步用户角色关联：sys_user.role 为冗余字段，user_role 为标准关联关系
+        Role role = roleMapper.selectOne(new LambdaQueryWrapper<Role>().eq(Role::getRoleCode, request.getRole()));
+        if (role != null) {
+            UserRole userRole = new UserRole();
+            userRole.setUserId(user.getId());
+            userRole.setRoleId(role.getId());
+            userRoleMapper.insert(userRole);
         }
     }
 

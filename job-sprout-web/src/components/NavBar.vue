@@ -1,7 +1,7 @@
 <template>
   <nav
     id="nav"
-    class="fixed left-1/2 -translate-x-1/2 z-50 glass"
+    class="fixed left-1/2 -translate-x-1/2 z-50"
     :class="{ 'nav-scrolled': scrolled }"
   >
     <div class="nav-inner max-w-[1400px] mx-auto px-6 md:px-8 flex items-center justify-between h-20">
@@ -17,10 +17,10 @@
       </router-link>
 
       <!-- Desktop Nav links -->
-      <div class="hidden md:flex items-center gap-8 text-sm font-medium">
+      <div class="nav-links-scroll hidden md:flex items-center text-sm font-medium">
         <template v-for="item in activeLinks" :key="item.label">
-          <router-link v-if="item.to" :to="item.to" class="nav-link">{{ item.label }}</router-link>
-          <a v-else :href="item.href || '#'" class="nav-link">{{ item.label }}</a>
+          <router-link v-if="item.to" :to="item.to" class="nav-link" :class="{ active: isLinkActive(item) }">{{ item.label }}</router-link>
+          <a v-else :href="item.href || '#'" class="nav-link" :class="{ active: isLinkActive(item) }">{{ item.label }}</a>
         </template>
       </div>
 
@@ -34,12 +34,14 @@
           <span v-if="unreadCount > 0" class="msg-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
         </router-link>
 
+        <GlobalSearch v-if="showUserInfo" />
+
         <ThemeToggle />
 
         <!-- 已登录：头像 + 下拉菜单 -->
         <template v-if="showUserInfo">
           <div class="user-dropdown-wrap" ref="dropdownRef">
-            <button class="flex items-center gap-2 px-3 py-1.5 rounded-full card text-sm font-medium transition hover:shadow-lg" @click="dropdownOpen = !dropdownOpen">
+            <button class="flex items-center gap-2 px-3 py-1.5 rounded-full card text-sm font-medium transition hover:shadow-lg" @click.stop="dropdownOpen = !dropdownOpen; mobileMenuOpen = false">
               <div class="w-7 h-7 rounded-full btn-brand flex items-center justify-center text-white text-xs font-bold">
                 <img v-if="user.userInfo?.avatar" :src="imageUrl(user.userInfo.avatar)" alt="头像" class="w-full h-full object-cover rounded-[inherit]" />
                 <span v-else>{{ avatarChar }}</span>
@@ -101,24 +103,25 @@
           <router-link :to="actionTo" class="magnetic px-5 py-2.5 rounded-full text-sm font-semibold btn-brand">{{ actionText }}</router-link>
         </template>
 
-        <!-- 移动端汉堡按钮 -->
-        <button class="md:hidden theme-toggle" @click="mobileMenuOpen = !mobileMenuOpen" aria-label="菜单">
-          <svg v-if="!mobileMenuOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
-          <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
+        <!-- 移动端汉堡按钮 + 菜单（相对图标定位） -->
+        <div class="mobile-menu-wrap md:hidden" ref="mobileMenuRef">
+          <button class="hamburger-btn" @click.stop="toggleMobileMenu" aria-label="菜单" :aria-expanded="mobileMenuOpen">
+            <svg v-if="!mobileMenuOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+            <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+
+          <transition name="dropdown">
+            <div v-if="mobileMenuOpen" class="mobile-menu glass">
+              <router-link v-for="item in activeLinks" :key="item.label" :to="item.to || '#'" class="mobile-menu-item" :class="{ active: isLinkActive(item) }" @click="mobileMenuOpen = false">
+                {{ item.label }}
+              </router-link>
+              <div class="dropdown-divider"></div>
+              <router-link :to="actionTo" class="mobile-menu-item mobile-menu-cta" @click="mobileMenuOpen = false">{{ actionText }}</router-link>
+            </div>
+          </transition>
+        </div>
       </div>
     </div>
-
-    <!-- 移动端下拉菜单 -->
-    <transition name="dropdown">
-      <div v-if="mobileMenuOpen" class="mobile-menu glass">
-        <router-link v-for="item in activeLinks" :key="item.label" :to="item.to || '#'" class="mobile-menu-item" @click="mobileMenuOpen = false">
-          {{ item.label }}
-        </router-link>
-        <div class="dropdown-divider"></div>
-        <router-link :to="actionTo" class="mobile-menu-item mobile-menu-cta" @click="mobileMenuOpen = false">{{ actionText }}</router-link>
-      </div>
-    </transition>
   </nav>
 </template>
 
@@ -128,6 +131,7 @@ import { imageUrl } from '@/api/file'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import ThemeToggle from './ThemeToggle.vue'
+import GlobalSearch from './GlobalSearch.vue'
 import { useUserStore } from '../stores/user'
 import { getUnreadCount } from '../api/message'
 
@@ -156,21 +160,37 @@ async function loadBranding() {
 const dropdownOpen = ref(false)
 const mobileMenuOpen = ref(false)
 const dropdownRef = ref(null)
+const mobileMenuRef = ref(null)
+
+// 一次点击即切换（避免外部点击监听与按钮点击竞争导致要多点几次）
+function toggleMobileMenu() {
+  mobileMenuOpen.value = !mobileMenuOpen.value
+  dropdownOpen.value = false
+}
 
 // ============ 按端自动配置导航链接 ============
 const sectionLinks = {
   student: [
     { label: '首页', to: '/home' },
     { label: '职位', to: '/jobs' },
+    { label: 'AI 面试', to: '/ai-interview' },
+    { label: '简历诊断', to: '/resume-diagnose' },
+    { label: '数据看板', to: '/data-dashboard' },
+    { label: '面经社区', to: '/experience-community' },
     { label: '投递', to: '/applications' },
     { label: '消息', to: '/messages' },
-    { label: '面经', to: '/interviews' },
+    { label: '面试', to: '/interviews' },
+    { label: '面试日历', to: '/interview-calendar' },
+    { label: '信誉度', to: '/credit' },
+    { label: 'Offer', to: '/offers' },
   ],
   company: [
     { label: '首页', to: '/company/dashboard' },
     { label: '职位管理', to: '/company/jobs' },
     { label: '简历管理', to: '/company/resumes' },
     { label: '面试管理', to: '/company/interviews' },
+    { label: '招聘漏斗', to: '/company/funnel' },
+    { label: 'Offer', to: '/company/offers' },
     { label: '企业资料', to: '/company/profile' },
   ],
   admin: [
@@ -178,8 +198,22 @@ const sectionLinks = {
     { label: '用户管理', to: '/admin/users' },
     { label: '职位审核', to: '/admin/jobs' },
     { label: '企业审核', to: '/admin/companies' },
+    { label: '审计风控', to: '/admin/audit' },
     { label: '系统配置', to: '/admin/settings' },
   ],
+}
+
+// 当前路由命中该链接时高亮（同端子路径也算命中，如 /admin/users/x 命中 /admin/users）
+function isLinkActive(item) {
+  if (item.to) {
+    const to = item.to
+    if (to === '/') return route.path === '/'
+    return route.path === to || route.path.startsWith(to + '/')
+  }
+  if (item.href && item.href.startsWith('#')) {
+    return route.path === '/' && window.location.hash === item.href
+  }
+  return false
 }
 
 const currentSection = computed(() => route.meta?.section || '')
@@ -240,9 +274,8 @@ function onClickOutside(e) {
   if (dropdownRef.value && !dropdownRef.value.contains(e.target)) {
     dropdownOpen.value = false
   }
-  // 点击非菜单区域关闭移动端菜单
-  const nav = document.getElementById('nav')
-  if (nav && !nav.contains(e.target)) {
+  // 点击菜单容器外关闭移动端菜单（用精确 ref，避免与按钮自身点击竞争）
+  if (mobileMenuRef.value && !mobileMenuRef.value.contains(e.target)) {
     mobileMenuOpen.value = false
   }
 }
@@ -250,7 +283,7 @@ function onClickOutside(e) {
 function handleLogout() {
   dropdownOpen.value = false
   user.logout()
-  router.push('/')
+  router.push('/login')
 }
 
 // 路由变化时关闭所有弹层，并刷新未读数
@@ -276,6 +309,25 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* 导航链接过多时横向滚动，避免挤压 Logo 与操作区 */
+.nav-links-scroll {
+  gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 4px 2px;
+}
+.nav-links-scroll::-webkit-scrollbar { display: none; }
+.nav-links-scroll .nav-link { white-space: nowrap; flex-shrink: 0; }
+@media (min-width: 1280px) { .nav-links-scroll { gap: 22px; } }
+.mobile-menu-item.active {
+  color: var(--brand);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+}
+
 .user-dropdown-wrap {
   position: relative;
 }
@@ -368,14 +420,38 @@ html.dark .user-dropdown {
   box-shadow: 0 2px 8px rgba(239, 68, 68, .4);
 }
 
-/* 移动端菜单 */
+/* 移动端汉堡按钮：仅用背景/颜色反馈，不做位移旋转，保证点击命中稳定 */
+.hamburger-btn {
+  width: 40px; height: 40px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 14px;
+  background: var(--card-solid);
+  border: 1px solid var(--card-border);
+  color: var(--text);
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s;
+}
+html:not(.dark) .hamburger-btn { border-color: rgba(0, 0, 0, .12); }
+.hamburger-btn:hover, .hamburger-btn[aria-expanded="true"] {
+  color: var(--brand);
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+}
+
+/* 汉堡按钮容器：菜单相对它定位在正下方 */
+.mobile-menu-wrap {
+  position: relative;
+}
+
+/* 移动端菜单：对齐到汉堡图标正下方（右对齐） */
 .mobile-menu {
   position: absolute;
-  top: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 32px);
-  max-width: 360px;
+  top: calc(100% + 12px);
+  right: 0;
+  left: auto;
+  transform: none;
+  width: 300px;
+  max-width: calc(100vw - 32px);
   border-radius: 20px;
   padding: 8px;
   background: var(--glass-bg-strong);
@@ -424,6 +500,7 @@ html.dark .mobile-menu {
 .mobile-menu.dropdown-enter-from,
 .mobile-menu.dropdown-leave-to {
   opacity: 0;
-  transform: translateX(-50%) translateY(-8px) scale(.96);
+  transform: translateY(-8px) scale(.96);
+  transform-origin: top right;
 }
 </style>

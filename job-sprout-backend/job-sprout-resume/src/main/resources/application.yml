@@ -10,16 +10,20 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 127.0.0.1:8848
+        server-addr: ${NACOS_SERVER:127.0.0.1:8848}
         group: DEFAULT_GROUP
+        username: ${NACOS_USER:nacos}
+        password: ${NACOS_PASSWORD:nacos}
       config:
-        server-addr: 127.0.0.1:8848
+        server-addr: ${NACOS_SERVER:127.0.0.1:8848}
         group: DEFAULT_GROUP
+        username: ${NACOS_USER:nacos}
+        password: ${NACOS_PASSWORD:nacos}
         file-extension: yaml
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/job_sprout?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
-    username: root
-    password: 123456
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/job_sprout?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:0924}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 mybatis-plus:
@@ -38,3 +42,13 @@ knife4j:
     title: 职芽简历与投递服务
     description: 简历管理、职位投递及企业处理接口
     version: 1.0.0
+
+# 大模型配置：密钥只从环境变量读取，仓库中不保存明文。
+# 未配置 DEEPSEEK_API_KEY 时，简历诊断自动回落到关键词库规则评分。
+jobsprout:
+  llm:
+    api-key: ${DEEPSEEK_API_KEY:}
+    base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+    model: ${DEEPSEEK_MODEL:deepseek-flash}
+    timeout-seconds: ${DEEPSEEK_TIMEOUT:20}
+    max-tokens: ${DEEPSEEK_MAX_TOKENS:2500}

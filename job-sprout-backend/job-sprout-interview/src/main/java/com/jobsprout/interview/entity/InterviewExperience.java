@@ -20,6 +20,11 @@ public class InterviewExperience {
     private String experienceContent;
     private Integer rating;
     private String tags;
+    /** 1=匿名发布。 */
+    private Integer isAnonymous;
+    private Integer likeCount;
+    private Integer commentCount;
+    private Integer viewCount;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
     @TableLogic

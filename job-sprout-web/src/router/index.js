@@ -77,6 +77,48 @@ const router = createRouter({
       component: () => import('@/views/InterviewsView.vue'),
       meta: { requiresAuth: true, section: 'student' },
     },
+    {
+      path: '/interview-calendar',
+      name: 'interview-calendar',
+      component: () => import('@/views/InterviewCalendarView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/ai-interview',
+      name: 'ai-interview',
+      component: () => import('@/views/AiInterviewView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/resume-diagnose',
+      name: 'resume-diagnose',
+      component: () => import('@/views/ResumeDiagnoseView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/data-dashboard',
+      name: 'data-dashboard',
+      component: () => import('@/views/DataDashboardView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/credit',
+      name: 'credit',
+      component: () => import('@/views/CreditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/experience-community',
+      name: 'experience-community',
+      component: () => import('@/views/ExperienceCommunityView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
+    {
+      path: '/offers',
+      name: 'offers',
+      component: () => import('@/views/OffersView.vue'),
+      meta: { requiresAuth: true, section: 'student' },
+    },
 
     // =================== 招聘方 / 企业端 ===================
     {
@@ -117,6 +159,18 @@ const router = createRouter({
       path: '/company/profile',
       name: 'company-profile',
       component: () => import('@/views/company/CompanyProfile.vue'),
+      meta: { requiresAuth: true, section: 'company' },
+    },
+    {
+      path: '/company/funnel',
+      name: 'company-funnel',
+      component: () => import('@/views/company/CompanyFunnelView.vue'),
+      meta: { requiresAuth: true, section: 'company' },
+    },
+    {
+      path: '/company/offers',
+      name: 'company-offers',
+      component: () => import('@/views/company/CompanyOffersView.vue'),
       meta: { requiresAuth: true, section: 'company' },
     },
 
@@ -179,6 +233,12 @@ const router = createRouter({
       component: () => import('@/views/admin/SystemSettings.vue'),
       meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
     },
+    {
+      path: '/admin/audit',
+      name: 'admin-audit',
+      component: () => import('@/views/admin/AuditView.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, section: 'admin' },
+    },
 
     {
       path: '/companies/:id',
@@ -198,7 +258,7 @@ const router = createRouter({
 // 各身份对应的首页
 const HOME_BY_ROLE = { STUDENT: '/home', COMPANY: '/company/dashboard', ADMIN: '/admin/dashboard' }
 const SECTION_ROLE = { student: 'STUDENT', company: 'COMPANY', admin: 'ADMIN' }
-const ROLE_NAME = { STUDENT: '学生', COMPANY: '企业', ADMIN: '管理员' }
+const ROLE_NAME = { STUDENT: '普通用户', COMPANY: '企业', ADMIN: '管理员' }
 
 router.beforeEach((to) => {
   const user = useUserStore()
@@ -207,11 +267,12 @@ router.beforeEach((to) => {
   // 公开页面：欢迎页、登录/注册页
   const isPublic = to.path === '/' || to.path === '/login'
 
-  // 已登录用户访问欢迎页或登录页：直接进入对应身份首页
-  if (isPublic && isLoggedIn) {
+  // 已登录用户访问登录页：直接进入对应身份首页
+  if (to.path === '/login' && isLoggedIn) {
     return { path: HOME_BY_ROLE[user.role] || '/home' }
   }
 
+  // 欢迎页始终可访问（公开落地页），不因失效 token 被劫持跳转
   if (isPublic) return true
 
   // 未登录：任何非公开页面（含 404 兜底）一律跳登录，并记录来源

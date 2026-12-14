@@ -1,0 +1,18 @@
+# 职芽 JobSprout - 简历与投递服务
+# Data ID: job-sprout-resume  Group: DEFAULT_GROUP
+
+server:
+  port: 8084
+
+spring:
+  application:
+    name: job-sprout-resume
+  main:
+    web-application-type: servlet
+
+knife4j:
+  enable: true
+  openapi:
+    title: 职芽简历与投递服务
+    description: 简历管理、职位投递及企业处理接口
+    version: 1.0.0

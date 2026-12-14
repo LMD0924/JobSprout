@@ -108,7 +108,7 @@ const handleClick = (item) => {
 const handleLogout = () => {
   open.value = false
   user.logout()
-  router.push('/')
+  router.push('/login')
 }
 
 const toggle = () => {

@@ -174,15 +174,7 @@
       </section>
 
       <!-- ============ 分页 ============ -->
-      <div v-if="totalPages > 1" class="reveal flex justify-center items-center gap-2 mt-8">
-        <button class="page-btn" :disabled="page === 1" @click="page--">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-        </button>
-        <button v-for="p in totalPages" :key="p" class="page-btn" :class="{ active: page === p }" @click="page = p">{{ p }}</button>
-        <button class="page-btn" :disabled="page === totalPages" @click="page++">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-        </button>
-      </div>
+      <Pagination v-model:page="page" v-model:page-size="pageSize" :total="filteredResumes.length" />
 
       <!-- ============ 简历详情弹窗 ============ -->
       <transition name="modal">
@@ -356,6 +348,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import Pagination from '@/components/Pagination.vue'
 import { ElNotification } from 'element-plus'
 import NavBar from '@/components/NavBar.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
@@ -370,7 +363,7 @@ const filterStatus = ref('')
 const filterPosition = ref('')
 const filterEducation = ref('')
 const page = ref(1)
-const pageSize = 8
+const pageSize = ref(8)
 const loading = ref(false)
 
 const educationOptions = ['大专', '本科', '硕士', '博士']
@@ -506,10 +499,10 @@ const filteredResumes = computed(() => {
   return [...r].sort((a, b) => new Date(b.submitRaw || 0) - new Date(a.submitRaw || 0))
 })
 
-const totalPages = computed(() => Math.max(1, Math.ceil(filteredResumes.value.length / pageSize)))
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredResumes.value.length / pageSize.value)))
 const pagedResumes = computed(() => {
-  const start = (page.value - 1) * pageSize
-  return filteredResumes.value.slice(start, start + pageSize)
+  const start = (page.value - 1) * pageSize.value
+  return filteredResumes.value.slice(start, start + pageSize.value)
 })
 
 function onFilterChange() { page.value = 1 }

@@ -151,15 +151,7 @@
       </div>
 
       <!-- 分页 -->
-      <div v-if="totalPages > 1" class="reveal flex justify-center items-center gap-2 mt-10">
-        <button class="page-btn" :disabled="page === 1" @click="page--">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-        </button>
-        <button v-for="p in totalPages" :key="p" class="page-btn" :class="{ active: page === p }" @click="page = p">{{ p }}</button>
-        <button class="page-btn" :disabled="page === totalPages" @click="page++">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-        </button>
-      </div>
+      <Pagination v-model:page="page" v-model:page-size="pageSize" :total="filteredJobs.length" />
 
       <!-- ============ 发布/编辑职位弹窗 ============ -->
       <GlassDialog v-model="showPublishModal" :title="editingJob ? '编辑职位' : '发布职位'" :close-on-click-modal="false">
@@ -269,6 +261,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import Pagination from '@/components/Pagination.vue'
 import { useRouter } from 'vue-router'
 import { ElNotification } from 'element-plus'
 import GlassDialog from '@/components/GlassDialog.vue'
@@ -293,7 +286,7 @@ const search = ref('')
 const filterStatus = ref('')
 const filterCity = ref('')
 const page = ref(1)
-const pageSize = 6
+const pageSize = ref(6)
 const loading = ref(false)
 const saving = ref(false)
 const company = ref(null)
@@ -438,10 +431,10 @@ const filteredJobs = computed(() => {
   return [...r].sort((a, b) => new Date(b.publishTime) - new Date(a.publishTime))
 })
 
-const totalPages = computed(() => Math.max(1, Math.ceil(filteredJobs.value.length / pageSize)))
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredJobs.value.length / pageSize.value)))
 const pagedJobs = computed(() => {
-  const start = (page.value - 1) * pageSize
-  return filteredJobs.value.slice(start, start + pageSize)
+  const start = (page.value - 1) * pageSize.value
+  return filteredJobs.value.slice(start, start + pageSize.value)
 })
 
 function onFilterChange() { page.value = 1 }

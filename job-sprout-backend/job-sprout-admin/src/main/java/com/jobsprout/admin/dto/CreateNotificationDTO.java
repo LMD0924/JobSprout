@@ -19,6 +19,6 @@ public class CreateNotificationDTO {
 
     private Boolean targetAll;
 
-    // all=全部学生与企业，student=仅学生，company=仅企业
+    // all=全部用户，STUDENT=普通用户，COMPANY=企业，ADMIN=管理员（兼容旧值 student/company）
     private String audience;
 }

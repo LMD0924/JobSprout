@@ -17,6 +17,14 @@ const fields = [
   ['contactName', '联系人', 50], ['contactPhone', '联系电话', 20], ['contactEmail', '联系邮箱', 100],
 ]
 const auditLabel = computed(() => ({ 0: '等待审核', 1: '审核通过', 2: '审核未通过' })[saved.value?.auditStatus] || '待完善资料')
+// 信誉度（满分 100）
+const creditScore = computed(() => saved.value?.creditScore ?? 100)
+const creditColor = computed(() => {
+  const v = creditScore.value
+  if (v >= 80) return '#22c55e'
+  if (v >= 60) return '#f59e0b'
+  return '#ef4444'
+})
 function fill(data) {
   saved.value = { ...data }
   form.value = Object.fromEntries([...fields.map(f => f[0]), 'logo', 'licenseUrl', 'intro', 'description'].map(key => [key, data?.[key] ?? '']))
@@ -61,6 +69,14 @@ onMounted(load)
           </section>
           <section class="glass-card p-6">
             <p class="eyebrow">认证进度</p><h2 class="text-lg font-bold mt-3">{{ auditLabel }}</h2>
+            <div class="credit-box mt-4">
+              <div class="flex items-center justify-between text-sm">
+                <span style="color:var(--text-mute)">信誉度</span>
+                <span class="font-bold" :style="{ color: creditColor }">{{ creditScore }} / 100</span>
+              </div>
+              <div class="credit-track mt-2"><div class="credit-fill" :style="{ width: creditScore + '%', background: creditColor }"></div></div>
+              <p class="text-xs mt-2" style="color:var(--text-mute)">及时回复求职者的沟通消息可维护良好信誉</p>
+            </div>
             <p v-if="saved.status === 0" class="mt-3 text-red-500">企业已被冻结，暂不能发布职位。</p>
             <p v-if="saved.auditStatus === 2" class="mt-3 text-sm whitespace-pre-wrap" style="color:var(--text-soft)">未通过原因：{{ saved.auditRemark }}</p>
             <p class="text-sm leading-6 mt-3" style="color:var(--text-soft)">修改企业名称或营业执照后需重新审核。审核通过后方可发布招聘职位。</p>
@@ -94,6 +110,19 @@ onMounted(load)
   </div>
 </template>
 <style scoped>
+/* 信誉度进度条 */
+.credit-box { padding-top: 2px; }
+.credit-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-mute) 22%, transparent);
+  overflow: hidden;
+}
+.credit-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .4s ease, background .4s ease;
+}
 .profile-heading { display:flex; justify-content:space-between; gap:24px; align-items:center; }
 .eyebrow { color:var(--brand); font-size:12px; font-weight:700; letter-spacing:.12em; }
 .profile-layout { display:grid; grid-template-columns:280px minmax(0,1fr); gap:24px; align-items:start; }

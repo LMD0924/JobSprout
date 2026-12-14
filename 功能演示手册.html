@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobSprout 职芽 · 功能演示手册</title>
+<style>
+:root{
+  --brand:#6366f1; --brand-d:#4f46e5; --accent:#8b5cf6;
+  --bg:#f6f7fb; --card:#ffffff; --ink:#1e293b; --ink2:#475569; --ink3:#94a3b8;
+  --line:#e8ebf2; --ok:#10b981; --ok-bg:#ecfdf5; --warn:#d97706; --warn-bg:#fffbeb;
+  --danger:#ef4444; --danger-bg:#fef2f2; --info:#0284c7; --info-bg:#f0f9ff;
+  --sidebar:262px; --radius:12px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.75}
+a{color:inherit}
+
+/* top bar */
+.topbar{position:fixed;top:0;left:0;right:0;height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 22px;gap:14px;z-index:50}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.2px}
+.logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--accent));display:grid;place-items:center;color:#fff;font-size:15px}
+.topbar .sub{color:var(--ink3);font-size:12px;font-weight:400;margin-left:2px}
+.topbar .right{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--ink3);font-size:12px}
+.menubtn{display:none;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px;color:var(--ink2)}
+
+/* layout */
+.layout{display:flex;padding-top:56px}
+.sidebar{position:fixed;top:56px;bottom:0;left:0;width:var(--sidebar);background:#fff;border-right:1px solid var(--line);overflow-y:auto;padding:18px 12px 40px;z-index:40}
+.sidebar::-webkit-scrollbar{width:6px}.sidebar::-webkit-scrollbar-thumb{background:#dfe3ec;border-radius:3px}
+.nav-search{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:12.5px;outline:none;margin-bottom:14px;background:#fafbfe}
+.nav-search:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.nav-group{margin-bottom:18px}
+.nav-group h4{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:var(--ink3);margin:0 0 6px 10px;font-weight:600}
+.nav-group a{display:block;padding:6.5px 10px;border-radius:8px;color:var(--ink2);text-decoration:none;font-size:13px;margin:1px 0;transition:.15s}
+.nav-group a:hover{background:#f4f5fa;color:var(--brand-d)}
+.nav-group a.active{background:linear-gradient(90deg,rgba(99,102,241,.13),rgba(139,92,246,.05));color:var(--brand-d);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+
+main{margin-left:var(--sidebar);padding:34px 44px 90px;max-width:1080px;width:100%}
+.hero{background:linear-gradient(120deg,#eef2ff,#f5f3ff 60%,#fdf2f8);border:1px solid #e5e7f5;border-radius:16px;padding:26px 30px;margin-bottom:30px}
+.hero h1{margin:0 0 8px;font-size:26px;letter-spacing:-.4px}
+.hero p{margin:0;color:var(--ink2);font-size:13.5px;max-width:720px}
+.hero .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tag{background:#fff;border:1px solid #e4e7f2;border-radius:20px;padding:3px 11px;font-size:11.5px;color:var(--brand-d)}
+
+.doc-section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px 28px;margin-bottom:20px;scroll-margin-top:72px}
+.section-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.sec-num{flex:none;width:30px;height:30px;border-radius:9px;background:#eef2ff;color:var(--brand-d);display:grid;place-items:center;font-size:12px;font-weight:700}
+.doc-section h2{font-size:18px;margin:0;letter-spacing:-.2px}
+.lead{color:var(--ink2);margin:6px 0 14px;font-size:13.5px}
+.meta-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#f5f6fa;border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:11.5px;color:var(--ink2)}
+.chip-role{background:#eef2ff;color:var(--brand-d);border-color:#dfe3ff;font-weight:600}
+.chip-acc{background:#ecfdf5;color:#047857;border-color:#d1fae5;font-family:ui-monospace,monospace}
+.steps{list-style:none;padding:0;margin:0 0 16px}
+.steps li{display:flex;gap:12px;padding:9px 0;border-top:1px dashed var(--line)}
+.steps li:first-child{border-top:none}
+.step-n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;display:grid;place-items:center;margin-top:2px;font-weight:600}
+.steps b{font-size:13.5px}
+.steps p{margin:2px 0 0;color:var(--ink2);font-size:12.8px}
+.steps code,.inline-code{background:#f1f3f9;border:1px solid #e5e8f0;border-radius:5px;padding:1px 5px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;color:#b91c1c}
+.callout{border-radius:9px;padding:10px 14px;margin:10px 0;font-size:12.8px;border:1px solid}
+.callout b{display:block;margin-bottom:2px;font-size:12.5px}
+.callout.ok{background:var(--ok-bg);border-color:#a7f3d0;color:#065f46}
+.callout.warn{background:var(--warn-bg);border-color:#fde68a;color:#92400e}
+.callout.info{background:var(--info-bg);border-color:#bae6fd;color:#075985}
+.callout.danger{background:var(--danger-bg);border-color:#fecaca;color:#991b1b}
+.api-line{font-size:11.8px;color:var(--ink3);margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.api-line code{color:#b91c1c;background:#f5f6fa;padding:1px 6px;border-radius:5px;font-family:ui-monospace,monospace}
+table{width:100%;border-collapse:collapse;font-size:12.8px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left}
+th{background:#f7f8fc;color:var(--ink2);font-weight:600}
+td code{background:#f1f3f9;padding:1px 5px;border-radius:4px;font-size:11.5px;color:#b91c1c;font-family:ui-monospace,monospace}
+pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:15px 18px;overflow-x:auto;font-size:12px;line-height:1.6;margin:12px 0}
+pre .c{color:#94a3b8}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mini{background:#fafbfe;border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+.mini b{display:block;font-size:12.8px;margin-bottom:4px}
+.mini p{margin:0;font-size:12.3px;color:var(--ink2)}
+.footer{text-align:center;color:var(--ink3);font-size:12px;padding:20px}
+.totop{position:fixed;right:24px;bottom:26px;width:40px;height:40px;border-radius:50%;background:var(--brand);color:#fff;border:none;cursor:pointer;font-size:18px;box-shadow:0 6px 18px rgba(99,102,241,.3);display:none;z-index:60}
+@media(max-width:960px){
+  .sidebar{transform:translateX(-100%);transition:.25s;box-shadow:8px 0 24px rgba(0,0,0,.08)}
+  .sidebar.open{transform:translateX(0)}
+  main{margin-left:0;padding:24px 18px 80px}
+  .menubtn{display:inline-block}
+  .grid2{grid-template-columns:1fr}
+  .hero h1{font-size:22px}
+}
+@media print{.sidebar,.topbar,.totop{display:none}main{margin:0;padding:0}.doc-section{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="menubtn" id="menuBtn">☰ 菜单</button>
+  <div class="logo"><span class="mark">芽</span> JobSprout <span class="sub">功能演示手册</span></div>
+  <div class="right"><span>学生 / 企业 / 管理 三端全覆盖</span><span>·</span><span>v1.0</span></div>
+</header>
+
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <input class="nav-search" id="navSearch" placeholder="筛选功能…" autocomplete="off">
+  <div class="nav-group">
+    <h4>开始之前</h4>
+    <a href="#s0-1">环境与启动</a>
+    <a href="#s0-2">演示账号一览</a>
+    <a href="#s0-3">手册使用说明</a>
+  </div>
+  <div class="nav-group">
+    <h4>一、认证与权限</h4>
+    <a href="#s1-1">注册与登录</a>
+    <a href="#s1-2">角色分流与权限</a>
+    <a href="#s1-3">账号安全设置</a>
+  </div>
+  <div class="nav-group">
+    <h4>二、学生端 · 求职主线</h4>
+    <a href="#s2-1">首页概览</a>
+    <a href="#s2-2">职位搜索与详情</a>
+    <a href="#s2-3">简历管理</a>
+    <a href="#s2-4">投递记录</a>
+    <a href="#s2-5">面试邀请</a>
+    <a href="#s2-6">消息通知</a>
+  </div>
+  <div class="nav-group">
+    <h4>三、学生端 · AI 与数据</h4>
+    <a href="#s3-1">AI 模拟面试</a>
+    <a href="#s3-2">简历诊断</a>
+    <a href="#s3-3">数据看板</a>
+    <a href="#s3-4">面试日历</a>
+  </div>
+  <div class="nav-group">
+    <h4>四、学生端 · 社区与权益</h4>
+    <a href="#s4-1">面经社区</a>
+    <a href="#s4-2">信誉度体系</a>
+    <a href="#s4-3">Offer 管理</a>
+  </div>
+  <div class="nav-group">
+    <h4>五、企业端</h4>
+    <a href="#s5-1">企业工作台</a>
+    <a href="#s5-2">职位管理</a>
+    <a href="#s5-3">简历筛选与处理</a>
+    <a href="#s5-4">面试安排</a>
+    <a href="#s5-5">招聘漏斗</a>
+    <a href="#s5-6">Offer 发放</a>
+    <a href="#s5-7">企业资料</a>
+  </div>
+  <div class="nav-group">
+    <h4>六、管理端</h4>
+    <a href="#s6-1">管理首页</a>
+    <a href="#s6-2">审核类功能</a>
+    <a href="#s6-3">审计风控</a>
+    <a href="#s6-4">公告与系统配置</a>
+  </div>
+  <div class="nav-group">
+    <h4>七、实时聊天增强</h4>
+    <a href="#s7-1">会话与实时推送</a>
+    <a href="#s7-2">Emoji / 文件 / 图片</a>
+    <a href="#s7-3">语音与卡片消息</a>
+    <a href="#s7-4">撤回与全局搜索</a>
+  </div>
+  <div class="nav-group">
+    <h4>八、进阶与验收</h4>
+    <a href="#s8-1">接入大模型（可选）</a>
+    <a href="#s8-2">一键验收清单</a>
+    <a href="#s8-3">常见问题</a>
+  </div>
+</aside>
+
+<main>
+  <div class="hero">
+    <h1>JobSprout 功能演示手册</h1>
+    <p>这份手册按「角色 → 模块 → 具体功能」组织，带你逐个把平台走一遍。每一项都给出了入口、演示账号、操作步骤、预期结果和可核对的接口，适合答辩前自查、写论文时截图取证，或交给老师按图验收。</p>
+    <div class="tags"><span class="tag">37 个前端页面</span><span class="tag">23 个后端控制器</span><span class="tag">8 个微服务</span><span class="tag">23 张数据表</span><span class="tag">34 项联调用例通过</span></div>
+  </div>
+
+  <!-- ============ 准备篇 ============ -->
+  <section class="doc-section" id="s0-1">
+    <div class="section-head"><span class="sec-num">0.1</span><h2>环境与启动</h2></div>
+    <p class="lead">演示前先把后端 8 个服务和前端跑起来。所有服务都在 <code class="inline-code">job-sprout-backend</code> 下，前端在 <code class="inline-code">job-sprout-web</code>。</p>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>准备基础设施</b><p>启动 MySQL 8.0、Redis、Nacos 2.x；创建 <code class="inline-code">job_sprout</code> 库并执行 <code class="inline-code">sql/init.sql</code>（全新环境）；已有库则按需执行 <code class="inline-code">sql/</code> 下的 migration 脚本，切勿重跑 init.sql。</p></div></li>
+      <li><span class="step-n">2</span><div><b>编译并启动服务</b><p><code class="inline-code">mvn package -DskipTests</code> 后依次启动 auth 8081 → user 8082 → job 8083 → resume 8084 → message 8085 → admin 8086 → interview 8087 → gateway 8500。</p></div></li>
+      <li><span class="step-n">3</span><div><b>启动前端</b><p>在 <code class="inline-code">job-sprout-web</code> 执行 <code class="inline-code">npm run dev</code>，浏览器打开 <code class="inline-code">http://localhost:5173</code>。Vite 已把 <code class="inline-code">/api</code> 代理到网关 8500，WebSocket 也已开启。</p></div></li>
+      <li><span class="step-n">4</span><div><b>健康检查</b><p>访问 <code class="inline-code">http://localhost:8500/api/auth/login</code> 能返回 JSON 即表示网关正常；前端出现欢迎页即表示全链路打通。</p></div></li>
+    </ol>
+    <div class="callout info"><b>关于 Nacos</b>网关路由已改为本地 <code class="inline-code">application.yml</code> 优先，避免 Nacos 旧配置覆盖导致新接口 500。<code class="inline-code">docs/nacos/job-sprout-gateway.yaml</code> 已同步，如需用 Nacos 托管请保持两处一致。</div>
+    <div class="callout ok"><b>更省事的方式：Docker Compose</b>不必手动起 11 个进程。在项目根目录执行 <code class="inline-code">cp deploy/.env.example .env</code> 再 <code class="inline-code">docker compose --env-file .env up -d --build</code>，一条命令拉起全套（含 MySQL、Nacos、8 服务、Nginx 前端），访问 <code class="inline-code">http://localhost/</code> 即可。公网部署（含零成本 Oracle 免费 ARM 机）见 <code class="inline-code">deploy/DEPLOY.md</code>。</div>
+    <div class="api-line">启动顺序即依赖顺序：网关最后启动，业务服务需先注册到 Nacos。</div>
+  </section>
+
+  <section class="doc-section" id="s0-2">
+    <div class="section-head"><span class="sec-num">0.2</span><h2>演示账号一览</h2></div>
+    <p class="lead">初始化脚本内置了 6 个账号，密码统一为 <code class="inline-code">123456</code>。演示不同角色时直接用对应账号登录即可。</p>
+    <table>
+      <tr><th>账号</th><th>密码</th><th>昵称 / 身份</th><th>主要用途</th></tr>
+      <tr><td><code>student</code></td><td>123456</td><td>张同学 · 学生</td><td>求职主线、AI 面试、简历诊断、面经、Offer</td></tr>
+      <tr><td><code>student2</code></td><td>123456</td><td>李同学 · 学生</td><td>演示多人互动（聊天、面经评论、排行榜）</td></tr>
+      <tr><td><code>company</code></td><td>123456</td><td>字节跳动 · 企业</td><td>发布职位、筛选简历、发放 Offer、聊天</td></tr>
+      <tr><td><code>company2</code></td><td>123456</td><td>腾讯科技 · 企业</td><td>演示多企业、多级排行榜</td></tr>
+      <tr><td><code>company3</code></td><td>123456</td><td>阿里巴巴 · 企业</td><td>演示企业审核与差异数据</td></tr>
+      <tr><td><code>admin</code></td><td>123456</td><td>系统管理员</td><td>审核、审计风控、公告、系统配置</td></tr>
+    </table>
+    <div class="callout ok"><b>推荐演示路线</b>student 走求职与 AI 功能 → company 关联企业侧（发 Offer、聊天）→ admin 收尾审核与数据。三个角色各登录一次，正好覆盖完整招聘闭环。</div>
+  </section>
+
+  <section class="doc-section" id="s0-3">
+    <div class="section-head"><span class="sec-num">0.3</span><h2>手册使用说明</h2></div>
+    <div class="grid2">
+      <div class="mini"><b>左侧菜单</b><p>点击直接跳转到对应功能；顶部输入框可按关键字筛选菜单项。阅读时菜单会自动高亮当前小节。</p></div>
+      <div class="mini"><b>每段结构</b><p>先看「入口 + 账号」标签，再按编号步骤操作，最后用绿色「预期结果」核对是否成功。</p></div>
+      <div class="mini"><b>验证接口</b><p>每节末尾给出后端接口，答辩时可打开 Swagger/Knife4j 或 curl 验证，证明不是纯前端假数据。</p></div>
+      <div class="mini"><b>打印导出</b><p>浏览器 Ctrl+P 可直接打印成 PDF，侧边栏与按钮会自动隐藏，适合作为验收附件。</p></div>
+    </div>
+    <div class="callout warn"><b>数据会变化</b>演示过程中会产生新数据（投递、评论、Offer、聊天记录）。若想恢复初始状态，重新执行 <code class="inline-code">init.sql</code> 即可，但会清空已有数据，请先确认。</div>
+  </section>
+
+  <!-- ============ 一、认证 ============ -->
+  <section class="doc-section" id="s1-1">
+    <div class="section-head"><span class="sec-num">1.1</span><h2>注册与登录</h2></div>
+    <p class="lead">验证账号体系和 JWT 鉴权是否正常。</p>
+    <div class="meta-row"><span class="chip">入口 /login</span><span class="chip chip-acc">student / company / admin + 123456</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>访问欢迎页</b><p>打开 <code class="inline-code">/</code>，查看落地页介绍，点击「登录 / 注册」进入认证页。</p></div></li>
+      <li><span class="step-n">2</span><div><b>登录学生账号</b><p>输入 <code class="inline-code">student</code> / <code class="inline-code">123456</code>，登录成功后应自动跳转到 <code class="inline-code">/home</code>，右上角显示昵称「张同学」。</p></div></li>
+      <li><span class="step-n">3</span><div><b>注册新账号</b><p>退出登录，在登录页切换到注册，填写用户名、昵称、密码，选择身份后提交。注册成功后用新账号登录一次。</p></div></li>
+      <li><span class="step-n">4</span><div><b>验证鉴权</b><p>退出登录后手动访问 <code class="inline-code">/home</code>，应被拦截并跳回登录页；未登录直接请求接口应返回 401。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>登录成功按角色跳到各自首页；退出后受保护页面不可访问；token 存储在浏览器，网关注入 <code class="inline-code">X-User-Id</code> / <code class="inline-code">X-Role</code> 供下游服务使用。</div>
+    <div class="api-line">接口：<code>POST /api/auth/login</code> · <code>POST /api/auth/register</code></div>
+  </section>
+
+  <section class="doc-section" id="s1-2">
+    <div class="section-head"><span class="sec-num">1.2</span><h2>角色分流与权限</h2></div>
+    <p class="lead">三端菜单完全不同，路由守卫按角色拦截越权访问。</p>
+    <div class="meta-row"><span class="chip chip-role">学生 / 企业 / 管理员</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>对比菜单</b><p>分别用 student、company、admin 登录，观察顶部导航：学生 11 项、企业 8 项、管理 6+ 项，彼此不混。</p></div></li>
+      <li><span class="step-n">2</span><div><b>验证越权拦截</b><p>用学生账号在地址栏输入 <code class="inline-code">/admin/dashboard</code>，应弹出「无权限访问」并回到 <code class="inline-code">/home</code>。</p></div></li>
+      <li><span class="step-n">3</span><div><b>验证身份首页</b><p>已登录状态下访问 <code class="inline-code">/login</code>，应自动跳到对应身份首页，而不是再次显示登录框。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>角色隔离清晰，任何角色都看不到也不进不去其他端的页面。</div>
+  </section>
+
+  <section class="doc-section" id="s1-3">
+    <div class="section-head"><span class="sec-num">1.3</span><h2>账号安全设置</h2></div>
+    <div class="meta-row"><span class="chip">入口 /profile/security</span><span class="chip chip-acc">student / 123456</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>打开安全设置</b><p>学生端「个人中心 → 账号安全」，检查修改密码、绑定邮箱/手机等表单。</p></div></li>
+      <li><span class="step-n">2</span><div><b>修改密码</b><p>填写原密码与新密码提交，退出后用新密码登录，确认生效；再改回 123456 以免影响后续演示。</p></div></li>
+    </ol>
+    <div class="callout warn"><b>注意</b>改动密码会影响该账号的所有演示步骤，测试后务必改回默认值。</div>
+  </section>
+
+  <!-- ============ 二、学生主线 ============ -->
+  <section class="doc-section" id="s2-1">
+    <div class="section-head"><span class="sec-num">2.1</span><h2>首页概览</h2></div>
+    <p class="lead">学生端首页聚合数据概览、快捷入口和推荐职位。</p>
+    <div class="meta-row"><span class="chip">入口 /home</span><span class="chip chip-role">学生</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>查看概览卡</b><p>确认顶部统计卡显示今日日期、投递数、面试数、未读消息等真实数据，而非写死数字。</p></div></li>
+      <li><span class="step-n">2</span><div><b>点击快捷入口</b><p>依次点击「投递 / 面试 / 简历 / 消息」等快捷块，确认跳转到对应页面。</p></div></li>
+      <li><span class="step-n">3</span><div><b>浏览推荐职位</b><p>查看首页推荐职位列表，点击任一职位进入详情。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>统计数字随账号操作变化（如投递后投递数 +1），快捷入口与卡片均可点击。</div>
+  </section>
+
+  <section class="doc-section" id="s2-2">
+    <div class="section-head"><span class="sec-num">2.2</span><h2>职位搜索与详情</h2></div>
+    <p class="lead">验证职位检索、筛选、收藏和详情展示。</p>
+    <div class="meta-row"><span class="chip">入口 /jobs · /jobs/:id</span><span class="chip chip-acc">student / 123456</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>职位列表</b><p>进入「职位」，检查职位卡片展示标题、公司、薪资、标签、地点，分页可翻页。</p></div></li>
+      <li><span class="step-n">2</span><div><b>搜索与筛选</b><p>在搜索框输入「Java」，按城市 / 薪资 / 学历筛选，确认列表实时收敛。</p></div></li>
+      <li><span class="step-n">3</span><div><b>收藏职位</b><p>点击收藏图标，刷新页面后收藏状态保持；到个人中心查看收藏列表。</p></div></li>
+      <li><span class="step-n">4</span><div><b>查看详情</b><p>点进职位详情，核对职责、要求、福利、公司信息完整展示，并找到「投递简历」按钮。</p></div></li>
+      <li><span class="step-n">5</span><div><b>查看人岗匹配</b><p>详情页的匹配度模块会调用匹配算法，给出技能契合度与缺失技能提示。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>筛选条件生效、收藏持久化、匹配度基于学生技能计算得出。</div>
+    <div class="api-line">接口：<code>GET /api/jobs/list</code> · <code>GET /api/match/jobs</code></div>
+  </section>
+
+  <section class="doc-section" id="s2-3">
+    <div class="section-head"><span class="sec-num">2.3</span><h2>简历管理</h2></div>
+    <p class="lead">简历是投递和诊断的数据源，验证各区块编辑与完整度计算。</p>
+    <div class="meta-row"><span class="chip">入口 /resume</span><span class="chip chip-role">学生</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>查看完整度</b><p>进入简历页，顶部显示完整度百分比，随填写内容实时变化。</p></div></li>
+      <li><span class="step-n">2</span><div><b>编辑基本信息</b><p>修改姓名、性别、学历、学校、专业等字段并保存，刷新后确认持久化。</p></div></li>
+      <li><span class="step-n">3</span><div><b>编辑技能 / 项目 / 实习</b><p>分别新增一条技能、项目经历、实习经历，填写描述后保存，列表出现新条目。</p></div></li>
+      <li><span class="step-n">4</span><div><b>上传照片与附件</b><p>上传头像（立即生效）；上传 PDF / Word 附件，确认文件被保存且能下载。</p></div></li>
+      <li><span class="step-n">5</span><div><b>验证文件安全</b><p>尝试上传改名为 .pdf 的可执行文件，应被魔数校验拒绝并提示「不是有效的 PDF 文件」。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>所有区块可增删改；完整度随内容更新；附件带 token 才能下载，无 token 返回 401。</div>
+    <div class="api-line">接口：<code>GET /api/resume/my</code> · <code>POST /api/user/files/docs</code></div>
+  </section>
+
+  <section class="doc-section" id="s2-4">
+    <div class="section-head"><span class="sec-num">2.4</span><h2>投递记录</h2></div>
+    <div class="meta-row"><span class="chip">入口 /applications</span><span class="chip chip-acc">student / 123456</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>投递一份职位</b><p>从职位详情点「投递简历」，选择简历后提交；若已投递过同一职位会有提示。</p></div></li>
+      <li><span class="step-n">2</span><div><b>查看记录</b><p>进入「投递」，按状态筛选（已投递 / 已查看 / 面试中 / 已录用），确认新投递出现在列表。</p></div></li>
+      <li><span class="step-n">3</span><div><b>跟踪状态</b><p>切换到 company 账号处理该投递，再切回 student 刷新，观察状态流转。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>投递成功后记录可查，企业侧处理后状态同步更新。</div>
+    <div class="api-line">接口：<code>POST /api/applications</code> · <code>GET /api/applications/my</code></div>
+  </section>
+
+  <section class="doc-section" id="s2-5">
+    <div class="section-head"><span class="sec-num">2.5</span><h2>面试邀请</h2></div>
+    <div class="meta-row"><span class="chip">入口 /interviews</span><span class="chip chip-role">学生 / 企业</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>企业安排面试</b><p>用 company 登录，在「面试管理」为某个投递安排面试（时间、地点、形式）。</p></div></li>
+      <li><span class="step-n">2</span><div><b>学生查看邀请</b><p>切回 student，进入「面试」，确认收到邀请，时间地点正确。</p></div></li>
+      <li><span class="step-n">3</span><div><b>写入面经</b><p>面试后发布一条面经，填写公司、岗位、内容、评分、标签，可在社区看到。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>企业安排 → 学生可见 → 面经沉淀，形成面试闭环。</div>
+  </section>
+
+  <section class="doc-section" id="s2-6">
+    <div class="section-head"><span class="sec-num">2.6</span><h2>消息通知</h2></div>
+    <div class="meta-row"><span class="chip">入口 /messages</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>查看通知列表</b><p>进入「消息」，检查系统通知、投递状态变更、面试邀请等消息分类。</p></div></li>
+      <li><span class="step-n">2</span><div><b>标记已读</b><p>点击一条未读消息，确认红点消失、未读数减少。</p></div></li>
+      <li><span class="step-n">3</span><div><b>管理员群发公告</b><p>用 admin 登录后发布公告，切回学生查看是否收到，并验证可撤回。</p></div></li>
+    </ol>
+    <div class="api-line">接口：<code>GET /api/messages/unread-count</code> · 公告由 admin 模块提供</div>
+  </section>
+
+  <!-- ============ 三、AI与数据 ============ -->
+  <section class="doc-section" id="s3-1">
+    <div class="section-head"><span class="sec-num">3.1</span><h2>AI 模拟面试</h2></div>
+    <p class="lead">核心亮点功能。默认用内置 52 题题库 + 启发式评分，配置密钥后自动切换为大模型动态出题与点评。</p>
+    <div class="meta-row"><span class="chip">入口 /ai-interview</span><span class="chip chip-role">学生</span><span class="chip chip-acc">student / 123456</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>发起面试</b><p>填写目标职位（如「Java后端开发工程师」）、公司、方向，点击「开始面试」。职位为空时按钮置灰属正常校验。</p></div></li>
+      <li><span class="step-n">2</span><div><b>逐题作答</b><p>系统生成约 6 道题，每题有考察点提示；认真填写答案（长度和关键词会影响启发式得分）。</p></div></li>
+      <li><span class="step-n">3</span><div><b>提交并查看报告</b><p>提交后生成报告：总分、逐题点评、优势项、改进建议、总结。分数 0–100。</p></div></li>
+      <li><span class="step-n">4</span><div><b>查看历史</b><p>在面试列表/历史记录中打开刚才的会话，确认题目、答案、报告完整保存。</p></div></li>
+      <li><span class="step-n">5</span><div><b>验证降级</b><p>未配置密钥时功能照常可用（规则引擎）；配置密钥后重启服务，对比出题和点评是否更贴合内容。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>题目随职位动态变化；报告含分数与文字建议；历史可回看。日志中出现「已降级为规则引擎」说明模型未生效，属正常兜底。</div>
+    <div class="api-line">接口：<code>POST /api/interviews/ai/start</code> · <code>POST /api/interviews/ai/{id}/submit</code> · <code>GET /api/interviews/ai/history</code></div>
+  </section>
+
+  <section class="doc-section" id="s3-2">
+    <div class="section-head"><span class="sec-num">3.2</span><h2>简历诊断</h2></div>
+    <p class="lead">六维度加权评分，给出可执行的修改建议；大模型模式下按简历实际内容生成点评。</p>
+    <div class="meta-row"><span class="chip">入口 /resume-diagnose</span><span class="chip chip-role">学生</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>生成诊断</b><p>填写目标职位（选填）后点击诊断，报告出现总分与六个维度得分。</p></div></li>
+      <li><span class="step-n">2</span><div><b>核对六维度</b><p>信息完整度、技能丰富度、项目经验、教育背景、自我介绍质量、量化成果，每项都有分数与评语。</p></div></li>
+      <li><span class="step-n">3</span><div><b>按建议优化</b><p>回简历页补充建议中提到的内容（如量化数字），重新诊断，观察对应维度分数上升。</p></div></li>
+      <li><span class="step-n">4</span><div><b>人岗匹配</b><p>在诊断页或职位详情触发匹配，查看与某个职位的契合度及缺失技能。</p></div></li>
+    </ol>
+    <div class="callout info"><b>设计说明</b>总分由系统固定权重计算，不让模型自行给出总分，避免模型输出自相矛盾；手机号与邮箱不会发送给模型。</div>
+    <div class="api-line">接口：<code>POST /api/resume/ai/diagnose</code> · <code>GET /api/match/jobs</code></div>
+  </section>
+
+  <section class="doc-section" id="s3-3">
+    <div class="section-head"><span class="sec-num">3.3</span><h2>数据看板</h2></div>
+    <p class="lead">基于 ECharts 的学生个人驾驶舱，数据是真实聚合结果。</p>
+    <div class="meta-row"><span class="chip">入口 /data-dashboard</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>指标卡</b><p>查看 4 个核心指标（投递数、面试数、收藏数、Offer 数等）是否与实际情况一致。</p></div></li>
+      <li><span class="step-n">2</span><div><b>图表渲染</b><p>检查转化漏斗、投递趋势等图表是否正常绘制，鼠标悬停可看到数值。</p></div></li>
+      <li><span class="step-n">3</span><div><b>数据联动</b><p>新投递一个职位后刷新看板，确认趋势/漏斗数据变化。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>图表使用真实数据渲染，不是空白占位；指标随操作联动。</div>
+    <div class="api-line">接口：<code>GET /api/stats/my/overview</code> · <code>/api/stats/my/funnel</code> · <code>/api/stats/my/trend</code></div>
+  </section>
+
+  <section class="doc-section" id="s3-4">
+    <div class="section-head"><span class="sec-num">3.4</span><h2>面试日历</h2></div>
+    <div class="meta-row"><span class="chip">入口 /interview-calendar</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>月历视图</b><p>按月份切换，有面试的日期会有标记，点击日期查看当天安排。</p></div></li>
+      <li><span class="step-n">2</span><div><b>冲突检测</b><p>安排两场时间重叠的面试，系统应提示时间冲突，帮助避免日程撞车。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>日历与面试数据同步，冲突能被识别并提示。</div>
+  </section>
+
+  <!-- ============ 四、社区与权益 ============ -->
+  <section class="doc-section" id="s4-1">
+    <div class="section-head"><span class="sec-num">4.1</span><h2>面经社区</h2></div>
+    <p class="lead">面经分享与互动，支持匿名发布、点赞、评论、浏览量统计。</p>
+    <div class="meta-row"><span class="chip">入口 /experience-community</span><span class="chip chip-acc">student / student2</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>发布面经</b><p>填写公司、岗位、面试内容、评分、标签，可选择匿名发布，提交后出现在列表。</p></div></li>
+      <li><span class="step-n">2</span><div><b>点赞与浏览</b><p>点赞后数字 +1，可再次点击取消；查看详情后浏览数增加。</p></div></li>
+      <li><span class="step-n">3</span><div><b>评论互动</b><p>用 student2 登录后评论，两条账号在同一帖子下形成对话，匿名帖不暴露真实昵称。</p></div></li>
+      <li><span class="step-n">4</span><div><b>管理员审核</b><p>用 admin 登录进入审计风控，审核新发布的面经，通过后前台可见。</p></div></li>
+    </ol>
+    <div class="api-line">接口：<code>POST /api/interview-experiences/{id}/like</code> · <code>POST /api/interview-experiences/{id}/comments</code> · <code>POST /api/interview-experiences/{id}/view</code></div>
+  </section>
+
+  <section class="doc-section" id="s4-2">
+    <div class="section-head"><span class="sec-num">4.2</span><h2>信誉度体系</h2></div>
+    <p class="lead">根据投递、面试等行为加减分，影响等级与排行榜，支持申诉。</p>
+    <div class="meta-row"><span class="chip">入口 /credit</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>查看分数与等级</b><p>确认当前分数、等级（勋章）、正向/负向记录数展示正确。</p></div></li>
+      <li><span class="step-n">2</span><div><b>触发扣分</b><p>模拟爽约面试（企业标记未到），分数下降且产生一条扣分记录，记录关联业务原因。</p></div></li>
+      <li><span class="step-n">3</span><div><b>排行榜</b><p>查看信誉度排行，多个学生按分数排序。</p></div></li>
+      <li><span class="step-n">4</span><div><b>申诉流程</b><p>对扣分发起申诉，管理员在审计风控中处理，学生端看到处理结果。</p></div></li>
+    </ol>
+    <div class="api-line">接口：<code>GET /api/credit/my</code> · <code>GET /api/credit/records</code> · <code>POST /api/credit/appeal</code> · <code>GET /api/credit/ranking</code></div>
+  </section>
+
+  <section class="doc-section" id="s4-3">
+    <div class="section-head"><span class="sec-num">4.3</span><h2>Offer 管理</h2></div>
+    <p class="lead">企业发放 Offer，学生接受/拒绝，状态完整流转。</p>
+    <div class="meta-row"><span class="chip">入口 /offers</span><span class="chip chip-role">学生 / 企业</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>企业发放</b><p>company 登录，在「Offer」页发放：选择投递记录、职位、学生，填写薪资、入职日期、接受截止日期、备注。</p></div></li>
+      <li><span class="step-n">2</span><div><b>学生查看</b><p>student 登录进入「Offer」，看到卡片展示岗位、薪资、状态、截止日期、备注。</p></div></li>
+      <li><span class="step-n">3</span><div><b>接受 Offer</b><p>点击接受，状态由「待接受」变为「已接受」，企业端同步刷新。</p></div></li>
+      <li><span class="step-n">4</span><div><b>过期校验</b><p>尝试接受一个截止日期已过的 Offer，应提示「该 Offer 已超过接受期限」而不是 500 错误。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>发放 → 查看 → 接受状态 0→1；业务异常返回清晰的中文提示。</div>
+    <div class="api-line">接口：<code>POST /api/offers</code> · <code>GET /api/offers/mine</code> · <code>POST /api/offers/{id}/respond</code></div>
+  </section>
+
+  <!-- ============ 五、企业端 ============ -->
+  <section class="doc-section" id="s5-1">
+    <div class="section-head"><span class="sec-num">5.1</span><h2>企业工作台</h2></div>
+    <div class="meta-row"><span class="chip">入口 /company/dashboard</span><span class="chip chip-acc">company / 123456</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>查看总览</b><p>登录 company，首页显示在招职位数、今日新增简历、待处理事项等真实数据。</p></div></li>
+      <li><span class="step-n">2</span><div><b>待办跳转</b><p>点击「待处理简历 / 待安排面试」等待办项，确认跳转到对应管理页。</p></div></li>
+    </ol>
+  </section>
+
+  <section class="doc-section" id="s5-2">
+    <div class="section-head"><span class="sec-num">5.2</span><h2>职位管理</h2></div>
+    <div class="meta-row"><span class="chip">入口 /company/jobs</span><span class="chip chip-role">企业</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>发布职位</b><p>新建职位，填写标题、薪资范围、地点、学历、经验、 tags、招聘人数、职责与要求，提交后状态为待审核。</p></div></li>
+      <li><span class="step-n">2</span><div><b>管理员审核</b><p>admin 登录后审核通过，职位状态变为在招，学生端可见。</p></div></li>
+      <li><span class="step-n">3</span><div><b>上下架</b><p>企业端执行下架，学生端列表不再出现该职位；重新上架后恢复。</p></div></li>
+      <li><span class="step-n">4</span><div><b>编辑职位</b><p>修改薪资后保存，学生端详情同步显示新值。</p></div></li>
+    </ol>
+    <div class="api-line">接口：<code>POST /api/company/jobs</code> · 审核接口在 admin 模块</div>
+  </section>
+
+  <section class="doc-section" id="s5-3">
+    <div class="section-head"><span class="sec-num">5.3</span><h2>简历筛选与处理</h2></div>
+    <div class="meta-row"><span class="chip">入口 /company/resumes</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>查看投递</b><p>列出所有投递到本企业的简历，展示申请人、电话、岗位、学历等。</p></div></li>
+      <li><span class="step-n">2</span><div><b>筛选与搜索</b><p>按岗位、状态筛选，输入关键字搜索候选人。</p></div></li>
+      <li><span class="step-n">3</span><div><b>批量处理</b><p>勾选多条记录，批量标记已查看 / 拒绝，状态同步到学生端。</p></div></li>
+      <li><span class="step-n">4</span><div><b>查看简历详情</b><p>点开候选人查看完整简历，确认技能、项目、教育背景展示完整。</p></div></li>
+    </ol>
+  </section>
+
+  <section class="doc-section" id="s5-4">
+    <div class="section-head"><span class="sec-num">5.4</span><h2>面试安排</h2></div>
+    <div class="meta-row"><span class="chip">入口 /company/interviews</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>安排面试</b><p>选择候选人与职位，填写时间、地点、面试形式，提交后面试邀请推送给学生。</p></div></li>
+      <li><span class="step-n">2</span><div><b>填写评价</b><p>面试后录入评价与结果，学生端可查看反馈。</p></div></li>
+      <li><span class="step-n">3</span><div><b>状态流转</b><p>待面试 → 已完成 → 已录用 / 未录用，状态变化在各端同步。</p></div></li>
+    </ol>
+  </section>
+
+  <section class="doc-section" id="s5-5">
+    <div class="section-head"><span class="sec-num">5.5</span><h2>招聘漏斗</h2></div>
+    <div class="meta-row"><span class="chip">入口 /company/funnel</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>漏斗图</b><p>查看「投递 → 查看 → 面试 → Offer → 入职」各环节人数与整体转化率。</p></div></li>
+      <li><span class="step-n">2</span><div><b>数据核对</b><p>与企业首页指标对比，确认漏斗数据来自真实投递记录。</p></div></li>
+    </ol>
+    <div class="api-line">接口：<code>GET /api/stats/company/funnel</code></div>
+  </section>
+
+  <section class="doc-section" id="s5-6">
+    <div class="section-head"><span class="sec-num">5.6</span><h2>Offer 发放</h2></div>
+    <div class="meta-row"><span class="chip">入口 /company/offers</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>发放 Offer</b><p>见 4.3 企业发放步骤；发放后在此页按状态查看待接受 / 已接受 / 已拒绝列表。</p></div></li>
+      <li><span class="step-n">2</span><div><b>查看统计</b><p>页面顶部统计卡显示各状态数量，随学生响应实时变化。</p></div></li>
+    </ol>
+  </section>
+
+  <section class="doc-section" id="s5-7">
+    <div class="section-head"><span class="sec-num">5.7</span><h2>企业资料</h2></div>
+    <div class="meta-row"><span class="chip">入口 /company/profile</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>编辑资料</b><p>修改公司介绍、行业、规模、地址、官网、联系人等信息并保存。</p></div></li>
+      <li><span class="step-n">2</span><div><b>上传 logo 与营业执照</b><p>上传 Logo 立即生效；更换营业执照后企业状态重新进入待审核，需 admin 重新审核。</p></div></li>
+      <li><span class="step-n">3</span><div><b>学生端查看</b><p>学生进入企业详情，确认展示的是最新资料与 Logo。</p></div></li>
+    </ol>
+  </section>
+
+  <!-- ============ 六、管理端 ============ -->
+  <section class="doc-section" id="s6-1">
+    <div class="section-head"><span class="sec-num">6.1</span><h2>管理首页</h2></div>
+    <div class="meta-row"><span class="chip">入口 /admin/dashboard</span><span class="chip chip-acc">admin / 123456</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>平台总览</b><p>查看用户数、企业数、职位数、投递数、待审核事项等统计卡片。</p></div></li>
+      <li><span class="step-n">2</span><div><b>待办与快捷入口</b><p>待审核职位/企业列表可直接进入审核，近期动态展示最近操作。</p></div></li>
+    </ol>
+  </section>
+
+  <section class="doc-section" id="s6-2">
+    <div class="section-head"><span class="sec-num">6.2</span><h2>审核类功能</h2></div>
+    <p class="lead">用户管理、职位审核、企业审核、投递与面试管理，是平台内容质量的把关环节。</p>
+    <div class="meta-row"><span class="chip chip-role">管理员</span><span class="chip">入口 /admin/users · /admin/jobs · /admin/companies</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>用户管理</b><p>搜索用户、启用/禁用账号、查看角色，禁用后该账号无法登录。</p></div></li>
+      <li><span class="step-n">2</span><div><b>职位审核</b><p>对待审核职位执行通过/驳回，填写驳回原因；通过后学生端可见。</p></div></li>
+      <li><span class="step-n">3</span><div><b>企业审核</b><p>审核企业资质与营业执照；更换执照后重新审核的流程在此验证。</p></div></li>
+      <li><span class="step-n">4</span><div><b>投递与面试管理</b><p>查看全平台投递与面试记录，处理异常情况。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>审核动作与操作日志同事务记录，失败操作不会记成成功。</div>
+  </section>
+
+  <section class="doc-section" id="s6-3">
+    <div class="section-head"><span class="sec-num">6.3</span><h2>审计风控</h2></div>
+    <div class="meta-row"><span class="chip">入口 /admin/audit</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>风控指标</b><p>查看待审核面经数、信誉申诉数、操作次数等统计卡。</p></div></li>
+      <li><span class="step-n">2</span><div><b>面经审核</b><p>审核新发布的面经，通过或驳回。</p></div></li>
+      <li><span class="step-n">3</span><div><b>信誉申诉处理</b><p>处理学生提交的扣分申诉，处理结果同步到学生信誉记录。</p></div></li>
+      <li><span class="step-n">4</span><div><b>操作日志</b><p>查看谁在什么时间对什么对象做了什么操作，含 IP 与摘要，不记录密码与 token。</p></div></li>
+    </ol>
+    <div class="api-line">接口：<code>GET /api/stats/audit/overview</code> · <code>/api/stats/audit/risk</code> · <code>/api/stats/audit/trend</code> · <code>/api/admin/operation-logs</code></div>
+  </section>
+
+  <section class="doc-section" id="s6-4">
+    <div class="section-head"><span class="sec-num">6.4</span><h2>公告与系统配置</h2></div>
+    <div class="meta-row"><span class="chip">入口 /admin/notifications · /admin/settings</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>发布公告</b><p>填写标题与内容，选择接收身份（学生/企业/全部）后群发，学生端「消息」可见。</p></div></li>
+      <li><span class="step-n">2</span><div><b>撤回公告</b><p>撤回后学生端不再显示该公告。</p></div></li>
+      <li><span class="step-n">3</span><div><b>系统配置</b><p>修改系统 Logo、站点名称等配置，前端刷新后生效。</p></div></li>
+      <li><span class="step-n">4</span><div><b>聊天监控</b><p>管理员可查看平台会话列表，用于风控巡查。</p></div></li>
+    </ol>
+  </section>
+
+  <!-- ============ 七、聊天 ============ -->
+  <section class="doc-section" id="s7-1">
+    <div class="section-head"><span class="sec-num">7.1</span><h2>会话与实时推送</h2></div>
+    <p class="lead">基于 WebSocket 的实时聊天，具备会话隔离、断线重连与轮询降级。</p>
+    <div class="meta-row"><span class="chip">入口 /chat（学生）· /company/chat（企业）</span><span class="chip chip-acc">student + company</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>建立会话</b><p>学生从职位详情「发起沟通」，或聊天页点「发起新会话」，选择联系人/职位。</p></div></li>
+      <li><span class="step-n">2</span><div><b>实时收发</b><p>两个浏览器分别登录 student 和 company，打开同一会话。一方发送，另一方无需刷新立即收到，并显示「对方正在输入」。</p></div></li>
+      <li><span class="step-n">3</span><div><b>会话隔离</b><p>用 student2 尝试访问不属于自己的会话，应返回 403「无权操作该会话」。</p></div></li>
+      <li><span class="step-n">4</span><div><b>断线重连</b><p>断开网络后恢复，前端按指数退避重连；WebSocket 不可用时自动降级为轮询。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>消息实时到达、会话互不串扰、异常场景有兜底，emoji 内容完整保留。</div>
+    <div class="api-line">WebSocket：<code>ws://localhost:8500/api/chat/ws?token=..&sessionId=..</code> · 接口：<code>POST /api/chat/sessions/{id}/messages</code></div>
+  </section>
+
+  <section class="doc-section" id="s7-2">
+    <div class="section-head"><span class="sec-num">7.2</span><h2>Emoji / 文件 / 图片</h2></div>
+    <div class="meta-row"><span class="chip chip-role">学生 / 企业</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>发送 Emoji</b><p>点击输入框的表情按钮，从面板选择表情插入消息并发送。</p></div></li>
+      <li><span class="step-n">2</span><div><b>发送文件</b><p>点击文件按钮上传 doc / docx / pdf，对方收到可点击下载；会话列表预览显示「[文件]」而非原始地址。</p></div></li>
+      <li><span class="step-n">3</span><div><b>发送图片</b><p>上传 JPG/PNG，图片消息在气泡中渲染缩略图；伪装成图片的非图片文件会被拒绝。</p></div></li>
+      <li><span class="step-n">4</span><div><b>校验下载权限</b><p>直接复制文件 URL 到新标签页（不带 token）访问应返回 401；带 token 通过前端下载正常。</p></div></li>
+    </ol>
+    <div class="api-line">接口：<code>POST /api/user/files/docs</code> · <code>POST /api/user/files/images</code></div>
+  </section>
+
+  <section class="doc-section" id="s7-3">
+    <div class="section-head"><span class="sec-num">7.3</span><h2>语音与卡片消息</h2></div>
+    <div class="meta-row"><span class="chip chip-role">学生 / 企业</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>录制语音</b><p>点击麦克风按钮开始录音，再次点击结束，生成可播放的语音气泡，显示时长与大小。</p></div></li>
+      <li><span class="step-n">2</span><div><b>发送卡片</b><p>点击卡片按钮，选择职位或简历，生成结构化卡片消息，对方点击可跳转到详情。</p></div></li>
+      <li><span class="step-n">3</span><div><b>核对会话预览</b><p>发完语音/卡片后查看会话列表，预览应显示「[语音]」「[职位卡片]」「[简历卡片]」，而不是原始 JSON。</p></div></li>
+    </ol>
+    <div class="callout ok"><b>预期结果</b>语音可播放、卡片可跳转、会话预览文案友好。</div>
+    <div class="api-line">接口：<code>POST /api/user/files/audio</code>（支持 webm/mp3/ogg/wav/m4a，≤5MB）</div>
+  </section>
+
+  <section class="doc-section" id="s7-4">
+    <div class="section-head"><span class="sec-num">7.4</span><h2>撤回与全局搜索</h2></div>
+    <div class="meta-row"><span class="chip">快捷键 Ctrl+K</span></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>撤回消息</b><p>对自己发送的消息执行撤回，消息显示「已撤回」标记，对方同步更新；他人消息不可撤回。</p></div></li>
+      <li><span class="step-n">2</span><div><b>全局搜索</b><p>按 <code class="inline-code">Ctrl+K</code> 打开搜索面板，输入职位、公司、功能名称，结果可点击跳转。</p></div></li>
+    </ol>
+    <div class="api-line">接口：<code>POST /api/chat/messages/{id}/recall</code></div>
+  </section>
+
+  <!-- ============ 八、进阶与验收 ============ -->
+  <section class="doc-section" id="s8-1">
+    <div class="section-head"><span class="sec-num">8.1</span><h2>接入大模型（可选）</h2></div>
+    <p class="lead">AI 面试与简历诊断默认走本地规则引擎，无需任何外部服务。配置密钥后可切换为真实大模型。</p>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>申请密钥</b><p>到 <code class="inline-code">platform.deepseek.com/api_keys</code> 申请 API Key，注意不要提交到仓库或截图外泄。</p></div></li>
+      <li><span class="step-n">2</span><div><b>设置环境变量</b><p>PowerShell 中执行 <code class="inline-code">$env:DEEPSEEK_API_KEY='你的密钥'</code>，再启动 interview 与 resume 两个服务（其他服务不需要）。</p></div></li>
+      <li><span class="step-n">3</span><div><b>验证生效</b><p>重新做一次 AI 面试和简历诊断，对比出题与点评质量；日志无「已降级为规则引擎」即表示模型链路生效。</p></div></li>
+      <li><span class="step-n">4</span><div><b>验证降级</b><p>故意填写错误密钥或未设置，功能应自动回落规则引擎，不报错、不阻断演示。</p></div></li>
+    </ol>
+    <pre><span class="c"># 可选环境变量（均有默认值）</span>
+DEEPSEEK_BASE_URL = https://api.deepseek.com
+DEEPSEEK_MODEL     = deepseek-flash
+DEEPSEEK_TIMEOUT   = 20
+DEEPSEEK_MAX_TOKENS = 2500</pre>
+    <div class="callout warn"><b>毕设写作提示</b>论文可写：统一 LLM 客户端抽象、结构化输出约束（response_format=json_object）、提示词设计、异常降级与可用性保障、总分权重解耦、敏感字段脱敏。</div>
+  </section>
+
+  <section class="doc-section" id="s8-2">
+    <div class="section-head"><span class="sec-num">8.2</span><h2>一键验收清单</h2></div>
+    <p class="lead">答辩前按此顺序快速走查，每项看到预期结果即打勾。</p>
+    <table>
+      <tr><th>#</th><th>检查项</th><th>成功标志</th></tr>
+      <tr><td>1</td><td>8 个服务 + 前端全部启动</td><td>各端口监听，前端欢迎页可见</td></tr>
+      <tr><td>2</td><td>三种角色分别登录</td><td>菜单不同，越权访问被拦截</td></tr>
+      <tr><td>3</td><td>职位搜索 / 收藏 / 投递</td><td>列表收敛、收藏持久化、记录生成</td></tr>
+      <tr><td>4</td><td>简历编辑与附件上传</td><td>完整度变化，伪装文件被拒</td></tr>
+      <tr><td>5</td><td>AI 面试完整流程</td><td>出题 → 答题 → 报告 → 历史</td></tr>
+      <tr><td>6</td><td>简历诊断与匹配</td><td>六维评分 + 建议 + 匹配度</td></tr>
+      <tr><td>7</td><td>面经点赞 / 评论 / 匿名</td><td>互动数据变化，匿名不暴露身份</td></tr>
+      <tr><td>8</td><td>Offer 发放 → 接受</td><td>状态 0→1，过期有业务提示</td></tr>
+      <tr><td>9</td><td>信誉度扣分与申诉</td><td>分数变化、记录生成、管理员可处理</td></tr>
+      <tr><td>10</td><td>企业发布职位 → 审核 → 上架</td><td>学生端随之可见/隐藏</td></tr>
+      <tr><td>11</td><td>企业发 Offer / 安排面试</td><td>学生端实时看到</td></tr>
+      <tr><td>12</td><td>管理员审核与操作日志</td><td>审核生效，日志有记录</td></tr>
+      <tr><td>13</td><td>WebSocket 双端实时聊天</td><td>消息即时到达，会话隔离</td></tr>
+      <tr><td>14</td><td>emoji / 文件 / 语音 / 卡片 / 撤回</td><td>各类消息正确渲染与预览</td></tr>
+      <tr><td>15</td><td>Ctrl+K 全局搜索</td><td>结果可跳转</td></tr>
+    </table>
+    <div class="callout ok"><b>此前联调结果</b>上述核心链路曾通过 34 项接口冒烟测试与 9 个页面浏览器巡检（控制台 0 错误）。重新演示时以本清单实际观察为准。</div>
+  </section>
+
+  <section class="doc-section" id="s8-3">
+    <div class="section-head"><span class="sec-num">8.3</span><h2>常见问题</h2></div>
+    <div class="grid2">
+      <div class="mini"><b>新接口返回 500？</b><p>多半是网关路由没生效。检查 <code class="inline-code">application.yml</code> 中多个 Path 模式是否写在同一个谓词里，用逗号分隔，而不是写成多个 predicates。</p></div>
+      <div class="mini"><b>业务异常返回默认 500 页？</b><p>确认 common 模块的自动装配生效（<code class="inline-code">AutoConfiguration.imports</code>），全局异常处理器应把 BusinessException 转成带 code/message 的 JSON。</p></div>
+      <div class="mini"><b>AI 功能像规则引擎？</b><p>说明密钥未生效或调用失败已降级。检查环境变量、重启 interview/resume、查看日志中的降级 warn。</p></div>
+      <div class="mini"><b>页面加载有紫色方块？</b><p>那是页面切换 loader 淡出的中间帧，约 1.5 秒后消失，不是布局缺陷，截图时等一下即可。</p></div>
+      <div class="mini"><b>上传文件被拒？</b><p>系统会校验文件头魔数，仅接受真实 PDF / DOC / DOCX。改扩展名的伪装文件会被拦截，这是预期的安全策略。</p></div>
+      <div class="mini"><b>改了代码没生效？</b><p>后端 jar 需重新 <code class="inline-code">mvn package</code> 并重启对应服务；前端 Vite 热更新通常自动生效，必要时刷新页面。</p></div>
+    </div>
+  </section>
+
+  <div class="footer">JobSprout 职芽 · 功能演示手册 · 学生 / 企业 / 管理三端</div>
+</main>
+</div>
+
+<button class="totop" id="toTop" title="回到顶部">↑</button>
+
+<script>
+(function(){
+  var sidebar=document.getElementById('sidebar');
+  var links=[].slice.call(document.querySelectorAll('.nav-group a'));
+  var sections=links.map(function(a){return document.querySelector(a.getAttribute('href'))}).filter(Boolean);
+
+  document.getElementById('menuBtn').addEventListener('click',function(){sidebar.classList.toggle('open')});
+
+  document.getElementById('navSearch').addEventListener('input',function(e){
+    var q=e.target.value.trim();
+    links.forEach(function(a){a.style.display=a.textContent.indexOf(q)>=0?'':'none'});
+    document.querySelectorAll('.nav-group').forEach(function(g){
+      var vis=[].slice.call(g.querySelectorAll('a')).filter(function(a){return a.style.display!=='none'});
+      g.style.display=vis.length?'':'none';
+    });
+  });
+
+  function active(){
+    var y=window.scrollY+90,cur=sections[0];
+    sections.forEach(function(s){if(s.offsetTop<=y)cur=s});
+    links.forEach(function(a){a.classList.toggle('active',cur&&a.getAttribute('href')==='#'+cur.id)});
+  }
+  window.addEventListener('scroll',function(){
+    active();
+    document.getElementById('toTop').style.display=window.scrollY>400?'block':'none';
+  },{passive:true});
+  active();
+
+  document.getElementById('toTop').addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'})});
+  links.forEach(function(a){a.addEventListener('click',function(){if(window.innerWidth<=960)sidebar.classList.remove('open')})});
+})();
+</script>
+</body>
+</html>

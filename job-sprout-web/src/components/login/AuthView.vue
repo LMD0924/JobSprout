@@ -106,7 +106,7 @@
                     @click="registerForm.role = 'STUDENT'; registerErrors.role = ''"
                   >
                     <div class="role-icon">🎓</div>
-                    <div class="role-label">学生 / 求职者</div>
+                    <div class="role-label">普通用户 / 求职者</div>
                     <div class="role-desc">找工作、投简历</div>
                   </div>
                   <div

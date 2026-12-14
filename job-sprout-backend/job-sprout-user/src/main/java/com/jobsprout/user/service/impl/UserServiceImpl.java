@@ -65,6 +65,7 @@ public class UserServiceImpl implements UserService {
         vo.setPhone(user.getPhone());
         vo.setAvatar(user.getAvatar());
         vo.setStatus(user.getStatus());
+        vo.setCreditScore(user.getCreditScore());
         vo.setCreateTime(user.getCreateTime());
         return vo;
     }

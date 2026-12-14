@@ -1,0 +1,16 @@
+# 职芽 JobSprout - 面试服务
+# Data ID: job-sprout-interview  Group: DEFAULT_GROUP
+
+server:
+  port: 8087
+
+spring:
+  application:
+    name: job-sprout-interview
+
+knife4j:
+  enable: true
+  openapi:
+    title: 职芽面试服务
+    description: 面试安排与面经分享接口
+    version: 1.0.0

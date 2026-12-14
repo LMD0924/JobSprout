@@ -13,11 +13,17 @@ request.interceptors.request.use((config) => {
   return config
 })
 
+let redirecting = false
 function handleUnauthorized() {
   localStorage.removeItem('token')
   localStorage.removeItem('userInfo')
-  if (!window.location.pathname.startsWith('/login')) {
-    const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+  // 并发请求可能同时收到 401，加锁避免重复跳转造成 /home <-> /login 反复横跳。
+  if (redirecting) return
+  redirecting = true
+  const path = window.location.pathname
+  // 欢迎页是公开页，即使首页数据请求失败也不应把用户踢到登录页。
+  if (path !== '/' && !path.startsWith('/login')) {
+    const redirect = encodeURIComponent(path + window.location.search)
     window.location.href = `/login?redirect=${redirect}`
   }
 }

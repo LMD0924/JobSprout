@@ -4,12 +4,17 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jobsprout.common.exception.BusinessException;
 import com.jobsprout.common.result.Result;
 import com.jobsprout.common.result.ResultCode;
+import com.jobsprout.interview.dto.ExperienceCommentDTO;
 import com.jobsprout.interview.dto.ExperienceDTO;
 import com.jobsprout.interview.service.ExperienceService;
+import com.jobsprout.interview.vo.ExperienceCommentVO;
 import com.jobsprout.interview.vo.InterviewExperienceVO;
+import com.jobsprout.interview.vo.LikeResultVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /** 面经接口，分页检索支持关键词，发布需学生身份。 */
 @RestController
@@ -31,6 +36,30 @@ public class ExperienceController {
                               @Valid @RequestBody ExperienceDTO request) {
         requireRole(role, "STUDENT");
         experienceService.createExperience(requireUserId(userId), request);
+        return Result.success();
+    }
+
+    @PostMapping("/{id}/like")
+    public Result<LikeResultVO> like(@RequestHeader(value = "X-User-Id", required = false) String userId,
+                                     @PathVariable Long id) {
+        return Result.success(experienceService.toggleLike(requireUserId(userId), id));
+    }
+
+    @GetMapping("/{id}/comments")
+    public Result<List<ExperienceCommentVO>> comments(@PathVariable Long id) {
+        return Result.success(experienceService.getComments(id));
+    }
+
+    @PostMapping("/{id}/comments")
+    public Result<ExperienceCommentVO> comment(@RequestHeader(value = "X-User-Id", required = false) String userId,
+                                               @PathVariable Long id,
+                                               @Valid @RequestBody ExperienceCommentDTO request) {
+        return Result.success(experienceService.addComment(requireUserId(userId), id, request));
+    }
+
+    @PostMapping("/{id}/view")
+    public Result<Void> view(@PathVariable Long id) {
+        experienceService.increaseView(id);
         return Result.success();
     }
 

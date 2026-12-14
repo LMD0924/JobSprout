@@ -18,7 +18,12 @@ public interface ChatSessionMapper extends BaseMapper<ChatSession> {
             + "AND deleted = 0 LIMIT 1")
     ChatSession selectByUserIds(@Param("userId1") Long userId1, @Param("userId2") Long userId2);
 
+    /** 查询企业账号对应的 HR 用户 ID（用于「沟通」按钮建立会话）。 */
+    @Select("SELECT user_id FROM company_info WHERE id = #{companyId} AND deleted = 0 LIMIT 1")
+    Long selectHrUserIdByCompanyId(@Param("companyId") Long companyId);
+
     @Select("SELECT cs.id, cs.user1_id AS userId1, cs.user2_id AS userId2, cs.company_id AS companyId, "
+            + "cs.status AS status, "
             + "cs.last_message AS lastMessage, cs.last_message_time AS lastMessageTime, "
             + "cs.create_time AS createTime, "
             + "CASE WHEN cs.user1_id = #{userId} THEN cs.unread_count_1 ELSE cs.unread_count_2 END AS unreadCount, "

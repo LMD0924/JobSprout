@@ -1,0 +1,16 @@
+# 职芽 JobSprout - 认证服务
+# Data ID: job-sprout-auth  Group: DEFAULT_GROUP
+
+server:
+  port: 8081
+
+spring:
+  application:
+    name: job-sprout-auth
+
+knife4j:
+  enable: true
+  openapi:
+    title: 职芽认证服务
+    description: 登录、注册与 Token 签发接口
+    version: 1.0.0

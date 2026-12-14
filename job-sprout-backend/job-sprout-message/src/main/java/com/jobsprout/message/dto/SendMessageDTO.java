@@ -10,4 +10,7 @@ public class SendMessageDTO {
     private String content;
 
     private String type = "text";
+
+    /** 引用（回复）的消息ID，可选。 */
+    private Long replyTo;
 }

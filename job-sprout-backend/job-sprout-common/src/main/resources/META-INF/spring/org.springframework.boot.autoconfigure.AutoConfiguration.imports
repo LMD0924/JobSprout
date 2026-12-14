@@ -1,0 +1,2 @@
+com.jobsprout.common.config.CommonWebAutoConfiguration
+com.jobsprout.common.config.LlmAutoConfiguration

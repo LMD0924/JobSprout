@@ -30,6 +30,8 @@ public class CompanyEntity {
     private String contactPhone;
     private String contactEmail;
     private Integer status;
+    /** 信誉度（满分 100）。 */
+    private Integer creditScore;
     private Integer auditStatus;
     private String auditRemark;
     private LocalDateTime createTime;

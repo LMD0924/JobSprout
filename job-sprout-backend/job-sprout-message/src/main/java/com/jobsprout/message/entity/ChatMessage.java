@@ -20,6 +20,12 @@ public class ChatMessage {
     private String content;
     private String type;
     private Integer isRead;
+    /** 引用的消息ID（回复某条消息时填写）。 */
+    private Long replyTo;
+    /** 是否已撤回 0否 1是；撤回后 content 保留，由前端展示「消息已撤回」。 */
+    private Integer recalled;
+    /** 是否已送达对方 0否 1是。 */
+    private Integer delivered;
     private LocalDateTime createTime;
     @TableLogic
     private Integer deleted;

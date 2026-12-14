@@ -1,0 +1,16 @@
+# 职芽 JobSprout - 管理服务
+# Data ID: job-sprout-admin  Group: DEFAULT_GROUP
+
+server:
+  port: 8086
+
+spring:
+  application:
+    name: job-sprout-admin
+
+knife4j:
+  enable: true
+  openapi:
+    title: 职芽管理服务
+    description: 后台审核与管理接口
+    version: 1.0.0

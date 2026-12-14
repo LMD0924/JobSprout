@@ -1,31 +1,45 @@
 jwt:
-  secret: JobSproutJwtSecretKeyChangeInProduction2026
+  secret: ${JWT_SECRET:JobSproutJwtSecretKeyChangeInProduction2026}
   expire: 604800000
   header: Authorization
   prefix: "Bearer "
+
+server:
+  port: 8500
 
 spring:
   main:
     web-application-type: reactive
   application:
     name: job-sprout-gateway
-  config:
-    import:
-      - optional:nacos:job-sprout-gateway?group=DEFAULT_GROUP&refreshEnabled=true
+  # 本地开发使用本文件的路由定义；Nacos 上同 dataId 的旧配置会覆盖本地 routes，
+  # 因此这里不再从 Nacos 导入 job-sprout-gateway，仅保留 Nacos 服务发现。
+  # 部署到其它环境时如需集中管理，可恢复 spring.config.import 并同步更新 Nacos 配置。
   cloud:
     nacos:
       discovery:
-        server-addr: 127.0.0.1:8848
+        server-addr: ${NACOS_SERVER:127.0.0.1:8848}
         group: DEFAULT_GROUP
+        username: ${NACOS_USER:nacos}
+        password: ${NACOS_PASSWORD:nacos}
       config:
-        server-addr: 127.0.0.1:8848
+        server-addr: ${NACOS_SERVER:127.0.0.1:8848}
         group: DEFAULT_GROUP
+        username: ${NACOS_USER:nacos}
+        password: ${NACOS_PASSWORD:nacos}
         file-extension: yaml
+        import-check:
+          enabled: false
     gateway:
       routes:
         - id: auth-service
           uri: lb://job-sprout-auth
           predicates: [Path=/api/auth/**]
+        # 注意：predicates 列表内多个条目是「与」关系，同一谓词的多个匹配模式必须写在一个条目里（逗号分隔）
+        - id: skill-service
+          uri: lb://job-sprout-resume
+          predicates:
+            - Path=/api/user/skills,/api/user/skills/**
         - id: user-service
           uri: lb://job-sprout-user
           predicates: [Path=/api/user/**]
@@ -34,7 +48,8 @@ spring:
           predicates: [Path=/api/jobs/**]
         - id: company-interview-service
           uri: lb://job-sprout-interview
-          predicates: [Path=/api/company/interviews, Path=/api/company/interviews/**]
+          predicates:
+            - Path=/api/company/interviews,/api/company/interviews/**
         - id: company-service
           uri: lb://job-sprout-job
           predicates: [Path=/api/company/**]
@@ -62,3 +77,17 @@ spring:
         - id: admin-service
           uri: lb://job-sprout-admin
           predicates: [Path=/api/admin/**]
+        - id: stats-service
+          uri: lb://job-sprout-admin
+          predicates: [Path=/api/stats/**]
+        - id: offer-service
+          uri: lb://job-sprout-resume
+          predicates:
+            - Path=/api/offers,/api/offers/**
+        - id: match-service
+          uri: lb://job-sprout-resume
+          predicates:
+            - Path=/api/match,/api/match/**
+        - id: credit-service
+          uri: lb://job-sprout-user
+          predicates: [Path=/api/credit/**]

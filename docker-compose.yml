@@ -1,0 +1,201 @@
+# JobSprout 职芽 · 全栈一键编排
+# 用法：docker compose --env-file deploy/.env up -d --build
+# 说明：所有服务共用 MySQL / Nacos，前端由 Nginx 托管并反代网关。
+# 架构：amd64 / arm64 均可（Oracle Cloud 免费 ARM 机器可直接跑）。
+
+services:
+  # ---------- 基础设施 ----------
+  mysql:
+    image: mysql:8.0
+    container_name: js-mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-0924}
+      TZ: Asia/Shanghai
+    ports:
+      - "${MYSQL_EXTERNAL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 首次启动自动执行 init.sql（内含 DROP DATABASE，仅空库时执行）
+      - ./job-sprout-backend/sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p${MYSQL_PASSWORD:-0924} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    restart: unless-stopped
+    networks: [jobsprout]
+
+  nacos:
+    image: nacos/nacos-server:v2.3.2
+    container_name: js-nacos
+    environment:
+      MODE: standalone
+      NACOS_AUTH_ENABLE: "false"
+      JVM_XMS: 128m
+      JVM_XMX: 256m
+      TZ: Asia/Shanghai
+    ports:
+      - "${NACOS_EXTERNAL_PORT:-8848}:8848"
+    volumes:
+      - nacos-data:/home/nacos/data
+      - nacos-logs:/home/nacos/logs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8848/nacos/v1/console/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+    restart: unless-stopped
+    networks: [jobsprout]
+
+  # ---------- 业务服务 ----------
+  gateway:
+    build:
+      context: ./job-sprout-backend
+      dockerfile: ../deploy/Dockerfile.backend
+      args: { MODULE: gateway }
+    container_name: js-gateway
+    environment: &common-env
+      NACOS_SERVER: nacos:8848
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-0924}
+      JWT_SECRET: ${JWT_SECRET:-JobSproutJwtSecretKeyChangeInProduction2026}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      DEEPSEEK_TIMEOUT: ${DEEPSEEK_TIMEOUT:-20}
+      DEEPSEEK_MAX_TOKENS: ${DEEPSEEK_MAX_TOKENS:-2500}
+      TZ: Asia/Shanghai
+    ports:
+      - "${GATEWAY_EXTERNAL_PORT:-8500}:8500"
+    depends_on:
+      nacos: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+    networks: [jobsprout]
+
+  auth:
+    build:
+      context: ./job-sprout-backend
+      dockerfile: ../deploy/Dockerfile.backend
+      args: { MODULE: auth }
+    container_name: js-auth
+    environment: *common-env
+    depends_on:
+      nacos: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+    networks: [jobsprout]
+
+  user:
+    build:
+      context: ./job-sprout-backend
+      dockerfile: ../deploy/Dockerfile.backend
+      args: { MODULE: user }
+    container_name: js-user
+    environment:
+      <<: *common-env
+      JOBSPROUT_IMAGE_DIR: /uploads/images
+      JOBSPROUT_AUDIO_DIR: /uploads/audio
+      JOBSPROUT_DOCUMENT_DIR: /uploads/docs
+    volumes:
+      - uploads:/uploads
+    depends_on:
+      nacos: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+    networks: [jobsprout]
+
+  job:
+    build:
+      context: ./job-sprout-backend
+      dockerfile: ../deploy/Dockerfile.backend
+      args: { MODULE: job }
+    container_name: js-job
+    environment: *common-env
+    depends_on:
+      nacos: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+    networks: [jobsprout]
+
+  resume:
+    build:
+      context: ./job-sprout-backend
+      dockerfile: ../deploy/Dockerfile.backend
+      args: { MODULE: resume }
+    container_name: js-resume
+    environment: *common-env
+    depends_on:
+      nacos: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+    networks: [jobsprout]
+
+  message:
+    build:
+      context: ./job-sprout-backend
+      dockerfile: ../deploy/Dockerfile.backend
+      args: { MODULE: message }
+    container_name: js-message
+    environment: *common-env
+    depends_on:
+      nacos: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+    networks: [jobsprout]
+
+  admin:
+    build:
+      context: ./job-sprout-backend
+      dockerfile: ../deploy/Dockerfile.backend
+      args: { MODULE: admin }
+    container_name: js-admin
+    environment: *common-env
+    depends_on:
+      nacos: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+    networks: [jobsprout]
+
+  interview:
+    build:
+      context: ./job-sprout-backend
+      dockerfile: ../deploy/Dockerfile.backend
+      args: { MODULE: interview }
+    container_name: js-interview
+    environment: *common-env
+    depends_on:
+      nacos: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+    networks: [jobsprout]
+
+  # ---------- 前端 ----------
+  web:
+    build:
+      context: ./job-sprout-web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+    container_name: js-web
+    ports:
+      - "${WEB_EXTERNAL_PORT:-80}:80"
+    depends_on:
+      - gateway
+    restart: unless-stopped
+    networks: [jobsprout]
+
+volumes:
+  mysql-data:
+  nacos-data:
+  nacos-logs:
+  uploads:
+
+networks:
+  jobsprout:
+    driver: bridge

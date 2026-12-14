@@ -23,7 +23,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:8500',
+      // ws: true 使 /api/chat/ws 的握手也能代理到网关，开发环境与生产同源路径一致
+      '/api': { target: 'http://localhost:8500', ws: true, changeOrigin: true },
     },
     open:true
   },

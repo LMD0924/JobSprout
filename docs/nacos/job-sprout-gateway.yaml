@@ -1,0 +1,78 @@
+# 职芽 JobSprout - API 网关
+# Data ID: job-sprout-gateway  Group: DEFAULT_GROUP
+
+server:
+  port: 8500
+
+spring:
+  main:
+    web-application-type: reactive
+  application:
+    name: job-sprout-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: lb://job-sprout-auth
+          predicates: [Path=/api/auth/**]
+        - id: skill-service
+          uri: lb://job-sprout-resume
+          predicates:
+            - Path=/api/user/skills,/api/user/skills/**
+        - id: user-service
+          uri: lb://job-sprout-user
+          predicates: [Path=/api/user/**]
+        - id: job-service
+          uri: lb://job-sprout-job
+          predicates: [Path=/api/jobs/**]
+        - id: company-interview-service
+          uri: lb://job-sprout-interview
+          predicates:
+            - Path=/api/company/interviews,/api/company/interviews/**
+        - id: company-service
+          uri: lb://job-sprout-job
+          predicates: [Path=/api/company/**]
+        - id: resume-service
+          uri: lb://job-sprout-resume
+          predicates: [Path=/api/resume/**]
+        - id: apply-service
+          uri: lb://job-sprout-resume
+          predicates: [Path=/api/apply/**]
+        - id: applications-service
+          uri: lb://job-sprout-resume
+          predicates: [Path=/api/applications/**]
+        - id: interview-service
+          uri: lb://job-sprout-interview
+          predicates: [Path=/api/interviews/**]
+        - id: interview-exp-service
+          uri: lb://job-sprout-interview
+          predicates: [Path=/api/interview-experiences/**]
+        - id: chat-service
+          uri: lb://job-sprout-message
+          predicates: [Path=/api/chat/**]
+        - id: message-service
+          uri: lb://job-sprout-message
+          predicates: [Path=/api/messages/**]
+        - id: admin-service
+          uri: lb://job-sprout-admin
+          predicates: [Path=/api/admin/**]
+        - id: stats-service
+          uri: lb://job-sprout-admin
+          predicates: [Path=/api/stats/**]
+        - id: offer-service
+          uri: lb://job-sprout-resume
+          predicates:
+            - Path=/api/offers,/api/offers/**
+        - id: match-service
+          uri: lb://job-sprout-resume
+          predicates:
+            - Path=/api/match,/api/match/**
+        - id: credit-service
+          uri: lb://job-sprout-user
+          predicates: [Path=/api/credit/**]
+
+jwt:
+  secret: JobSproutJwtSecretKeyChangeInProduction2026
+  expire: 604800000
+  header: Authorization
+  prefix: "Bearer "

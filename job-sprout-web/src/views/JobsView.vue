@@ -133,6 +133,10 @@
                 <svg class="w-3.5 h-3.5" :class="{ filled: job.faved }" :fill="job.faved ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                 收藏
               </button>
+              <button class="btn-chat px-4 py-2 rounded-lg text-xs font-semibold" @click.stop="chatWithCompany(job)">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                沟通
+              </button>
               <button class="magnetic btn-brand px-4 py-2 rounded-lg text-xs font-semibold" @click.stop="apply(job)">立即投递</button>
             </div>
           </div>
@@ -150,29 +154,7 @@
       </div>
 
       <!-- 分页 -->
-      <div v-if="totalPages > 1" class="reveal flex justify-center gap-2 mt-10">
-        <button
-          class="page-btn"
-          :disabled="page === 1"
-          @click="page--"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-        </button>
-        <button
-          v-for="p in totalPages"
-          :key="p"
-          class="page-btn"
-          :class="{ active: page === p }"
-          @click="page = p"
-        >{{ p }}</button>
-        <button
-          class="page-btn"
-          :disabled="page === totalPages"
-          @click="page++"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-        </button>
-      </div>
+      <Pagination v-model:page="page" v-model:page-size="pageSize" :total="filteredJobs.length" />
     </div>
   </div>
 </template>
@@ -183,8 +165,10 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElNotification } from 'element-plus'
 import NavBar from '@/components/NavBar.vue'
+import Pagination from '@/components/Pagination.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
 import { getJobList, applyJob, favoriteJob, unfavoriteJob } from '@/api/jobs'
+import { createSessionWithCompany } from '@/api/message'
 import { formatRelative } from '@/utils/format'
 
 const router = useRouter()
@@ -197,7 +181,7 @@ const expFilter = ref('')
 const activeTag = ref('')
 const sortBy = ref('newest')
 const page = ref(1)
-const pageSize = 8
+const pageSize = ref(8)
 const loading = ref(false)
 
 const allJobs = ref([])
@@ -237,6 +221,7 @@ function normalizeJob(j) {
   const tags = parseTags(j.tags)
   return {
     id: j.id,
+    companyId: j.companyId,
     title: j.title || '未命名职位',
     companyLogo: j.companyLogo,
     company: j.companyName || '企业',
@@ -304,8 +289,8 @@ const filteredJobs = computed(() => {
   return r
 })
 
-const totalPages = computed(() => Math.ceil(filteredJobs.value.length / pageSize))
-const pagedJobs = computed(() => filteredJobs.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredJobs.value.length / pageSize.value)))
+const pagedJobs = computed(() => filteredJobs.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 
 function toggleTag(tag) {
   activeTag.value = activeTag.value === tag ? '' : tag
@@ -336,6 +321,34 @@ async function apply(job) {
   } catch (e) {
     console.error('投递失败', e)
     ElNotification.error({ title: '投递失败', message: e?.result?.message || e?.message || '请稍后重试' })
+  }
+}
+
+async function chatWithCompany(job) {
+  if (!job.companyId) {
+    ElNotification.error({ title: '无法沟通', message: '该职位未关联企业' })
+    return
+  }
+  try {
+    const res = await createSessionWithCompany(job.companyId)
+    const session = res.data
+    // 把职位上下文交给聊天页展示（无需投递即可沟通）
+    try {
+      sessionStorage.setItem('chatJobContext', JSON.stringify({
+        sessionId: session.id,
+        job: { title: job.title, company: job.company, city: job.city, salary: job.salary },
+      }))
+    } catch { /* sessionStorage 不可用时忽略 */ }
+    router.push({ path: '/chat', query: { session: session.id } })
+  } catch (e) {
+    console.error('建立会话失败', e)
+    const msg = e?.result?.message || e?.response?.data?.message || e?.message
+    if (e?.response?.status === 401 || msg?.includes('登录')) {
+      ElNotification.warning({ title: '请先登录', message: '登录后再与企业沟通' })
+      router.push({ path: '/login', query: { redirect: '/jobs' } })
+    } else {
+      ElNotification.error({ title: '沟通失败', message: msg || '请稍后重试' })
+    }
   }
 }
 
@@ -401,6 +414,21 @@ onMounted(loadJobs)
   background: var(--brand);
   color: #fff;
   border-color: transparent;
+}
+
+.btn-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
+  color: var(--brand);
+  transition: all .2s;
+}
+.btn-chat:hover {
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+  border-color: var(--brand);
+  transform: translateY(-1px);
 }
 
 .job-list-card {

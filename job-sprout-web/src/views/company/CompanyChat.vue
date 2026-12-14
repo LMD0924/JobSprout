@@ -95,7 +95,17 @@
                   </div>
                 </div>
               </div>
-              <el-tag :type="statusTagType(activeContact.status)" effect="light" size="small">{{ activeContact.status }}</el-tag>
+              <div class="flex items-center gap-2">
+                <el-tag :type="statusTagType(activeContact.status)" effect="light" size="small">{{ activeContact.status }}</el-tag>
+                <button v-if="!activeContact.ended" class="chat-end-btn" title="结束聊天" @click="handleEndChat">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  结束聊天
+                </button>
+                <button v-else class="chat-reopen-btn" title="重新开启" @click="handleReopenChat">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                  重新开启
+                </button>
+              </div>
             </div>
 
             <!-- 消息流 -->
@@ -113,12 +123,22 @@
                   </div>
                   <!-- 文件 -->
                   <div v-else-if="msg.type === 'file'" class="msg-file">
-                    <div class="msg-file-icon">PDF</div>
+                    <div class="msg-file-icon">{{ fileMeta(msg).ext }}</div>
                     <div class="flex-1 min-w-0">
-                      <div class="text-sm font-semibold truncate">{{ msg.content }}</div>
-                      <div class="text-xs" style="color:var(--text-mute)">{{ msg.fileSize || '文件附件' }}</div>
+                      <div class="text-sm font-semibold truncate">{{ fileMeta(msg).name }}</div>
+                      <div class="text-xs" style="color:var(--text-mute)">文件附件 · {{ fileMeta(msg).size }}</div>
                     </div>
-                    <button class="btn-ghost px-3 py-1 rounded-lg text-xs font-semibold" @click="notifyDownload(msg.content)">下载</button>
+                    <button class="btn-ghost px-3 py-1 rounded-lg text-xs font-semibold" @click="downloadChatFile(msg)">下载</button>
+                  </div>
+                  <!-- 语音 -->
+                  <div v-else-if="msg.type === 'voice'" class="msg-voice" @click="playVoice(msg)">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <span class="voice-bars"><i></i><i></i><i></i><i></i></span>
+                    <span>{{ voiceMeta(msg).duration }}"</span>
+                  </div>
+                  <!-- 职位 / 简历卡片 -->
+                  <div v-else-if="msg.type === 'job-card' || msg.type === 'resume-card'">
+                    <ChatMessageCard :type="msg.type" :data="cardData(msg)" />
                   </div>
                   <!-- 面试邀请卡片 -->
                   <div v-else-if="msg.type === 'interview-card'" class="interview-card">
@@ -146,15 +166,25 @@
                   <div class="msg-time">{{ msg.time }}</div>
                 </div>
               </div>
+              <!-- 对方正在输入提示 -->
+              <div v-if="peerTyping" class="typing-hint">
+                <span class="typing-dots"><i></i><i></i><i></i></span>
+                对方正在输入...
+              </div>
             </div>
 
-            <!-- 输入区 -->
-            <div class="chat-input-area">
+            <!-- 输入区（会话结束后不可发送） -->
+            <div v-if="activeContact.ended" class="chat-ended-notice">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+              该对话已结束，无法继续发送消息。如需继续沟通，请点击「重新开启」。
+            </div>
+            <div v-else class="chat-input-area">
               <div class="chat-input-tools">
+                <EmojiPicker :disabled="imageSending" @pick="insertEmoji" />
                 <ImageUpload label="发送图片" :hint="false" :context="activeId" :disabled="imageSending" @uploaded="sendImage" />
-                <button class="chat-icon-btn" title="附件" @click="sendFile">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                </button>
+                <ChatFileUpload :disabled="imageSending" @uploaded="sendDocument" />
+                <VoiceRecorder :disabled="imageSending" @uploaded="sendVoice" />
+                <ChatCardPicker type="job" :disabled="imageSending" @pick="sendCard" />
                 <button class="chat-icon-btn" title="发送面试邀请" @click="openInterviewDialog">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
                 </button>
@@ -182,7 +212,7 @@
                   rows="1"
                   placeholder="输入消息，Enter 发送，Shift+Enter 换行"
                   @keydown.enter.prevent="send"
-                  @input="autoGrow"
+                  @input="onInput"
                   ref="textareaRef"
                 ></textarea>
                 <button class="magnetic btn-brand chat-send-btn" :disabled="!draft.trim()" @click="send">
@@ -305,11 +335,18 @@ import GlassDialog from '@/components/GlassDialog.vue'
 import { ref, computed, reactive, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { ElNotification } from 'element-plus'
 import ImageUpload from '@/components/ImageUpload.vue'
-import { imageUrl } from '@/api/file'
+import { imageUrl, downloadFile } from '@/api/file'
+import { audioUrl } from '@/api/boost'
+import EmojiPicker from '@/components/EmojiPicker.vue'
+import ChatFileUpload from '@/components/ChatFileUpload.vue'
+import VoiceRecorder from '@/components/VoiceRecorder.vue'
+import ChatCardPicker from '@/components/ChatCardPicker.vue'
+import ChatMessageCard from '@/components/ChatMessageCard.vue'
 import NavBar from '@/components/NavBar.vue'
 import { useScrollAnimations } from '@/composables/useScrollAnimations'
+import { useChatWebSocket } from '@/composables/useChatWebSocket'
 import { useUserStore } from '@/stores/user'
-import { getSessions, getMessages, sendMessage } from '@/api/message'
+import { getSessions, getMessages, sendMessage, endSession, reopenSession } from '@/api/message'
 import { getResumes, updateResumeStatus } from '@/api/company'
 import { createInterview } from '@/api/interview'
 import { toDate } from '@/utils/format'
@@ -323,9 +360,11 @@ const filterTab = ref('all')
 const draft = ref('')
 const msgBox = ref(null)
 const textareaRef = ref(null)
+const peerTyping = ref(false)
 const showQuickReply = ref(false)
 const collapsedGroups = reactive({})
 let replyTimer = null
+let typingClearTimer = null
 
 // 面试邀请弹窗
 const interviewDialog = ref(false)
@@ -378,6 +417,7 @@ function normalizeSession(s) {
     applyId: a ? a.id : null,
     jobId: a ? a.jobId : null,
     name,
+    ended: Number(s.status) === 1,
     avatar: hashColor(name),
     online: false,
     time: fmtChatTime(s.lastMessageTime),
@@ -425,6 +465,7 @@ async function loadMessages(c) {
     const recs = (res.data && res.data.records) || []
     const cur = Number(user.userInfo?.id)
     messages[c.id] = recs.map((m) => ({
+      id: m.id,
       me: Number(m.senderId) === cur,
       type: m.type || 'text',
       content: m.content,
@@ -434,6 +475,47 @@ async function loadMessages(c) {
   } catch (e) {
     console.error('消息记录加载失败', e)
   }
+}
+
+// ============ 实时通道：WebSocket 优先，断线/失败自动轮询兜底 ============
+function appendRemoteMessage(m) {
+  const sid = Number(m.sessionId) || Number(activeId.value)
+  if (!sid || m.id == null) return
+  if (!messages[sid]) messages[sid] = []
+  // 同一条消息可能同时来自 WS 推送、轮询或本地回显，按 id 去重
+  if (messages[sid].some((x) => x.id === m.id)) return
+  const cur = Number(user.userInfo?.id)
+  messages[sid].push({
+    id: m.id,
+    me: Number(m.senderId) === cur,
+    type: m.type || 'text',
+    content: m.content,
+    time: fmtChatTime(m.createTime),
+  })
+  const c = candidates.find((item) => item.id === sid)
+  if (c && Number(m.senderId) !== cur) {
+    if (sid !== activeId.value) c.unread = (c.unread || 0) + 1
+    c.preview = m.type === 'image' ? '[图片]' : m.type === 'file' ? '[文件]' : (m.content || '')
+    c.time = fmtChatTime(m.createTime)
+  }
+  if (sid === activeId.value) nextTick(scrollToBottom)
+}
+
+const chatWs = useChatWebSocket({
+  sessionId: () => activeId.value,
+  userId: () => user.userInfo?.id,
+  onNewMessage: appendRemoteMessage,
+  onTyping: (data) => {
+    if (Number(data.userId) === Number(user.userInfo?.id)) return
+    peerTyping.value = !!data.typing
+    if (typingClearTimer) clearTimeout(typingClearTimer)
+    if (peerTyping.value) typingClearTimer = setTimeout(() => { peerTyping.value = false }, 3000)
+  },
+})
+
+function onInput() {
+  autoGrow()
+  chatWs.notifyTyping()
 }
 
 // ============ 快捷回复模板 ============
@@ -500,6 +582,8 @@ function selectContact(c) {
   activeId.value = c.id
   c.unread = 0
   showQuickReply.value = false
+  peerTyping.value = false
+  if (typingClearTimer) { clearTimeout(typingClearTimer); typingClearTimer = null }
   if (!messages[c.id]) {
     loadMessages(c).then(() => nextTick(scrollToBottom))
   } else {
@@ -514,12 +598,11 @@ function scrollToBottom() {
 const imageSending = ref(false)
 async function sendImage(image, contactId) {
   const contact = candidates.find((item) => item.id === contactId)
-  if (!contact) return
+  if (!contact || contact.ended) return
   imageSending.value = true
   try {
-    await sendMessage(contact.id, { content: image.url, type: 'image' })
-    if (!messages[contact.id]) messages[contact.id] = []
-    messages[contact.id].push({ me: true, type: 'image', content: image.url, time: now() })
+    const res = await sendMessage(contact.id, { content: image.url, type: 'image' })
+    pushLocalMessage(contact.id, { id: res?.data?.id, me: true, type: 'image', content: image.url, time: now() })
     contact.preview = '[图片]'
     contact.time = now()
     await nextTick(scrollToBottom)
@@ -535,10 +618,16 @@ function now() {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
+// WS 推送可能先于 HTTP 响应到达，本地回显也要按 id 去重
+function pushLocalMessage(sid, msg) {
+  if (!messages[sid]) messages[sid] = []
+  if (msg.id != null && messages[sid].some((x) => x.id === msg.id)) return false
+  messages[sid].push(msg)
+  return true
+}
+
 function pushMsg(msg) {
-  if (!messages[activeId.value]) messages[activeId.value] = []
-  messages[activeId.value].push(msg)
-  nextTick(scrollToBottom)
+  if (pushLocalMessage(activeId.value, msg)) nextTick(scrollToBottom)
 }
 
 function autoGrow() {
@@ -548,18 +637,47 @@ function autoGrow() {
   el.style.height = Math.min(el.scrollHeight, 160) + 'px'
 }
 
+async function handleEndChat() {
+  const c = activeContact.value
+  if (!c || c.ended) return
+  try {
+    await endSession(c.id)
+    c.ended = true
+    ElNotification.success({ title: '已结束', message: '对话已结束，双方将无法继续发送消息' })
+  } catch (e) {
+    ElNotification.error({ title: '操作失败', message: e?.result?.message || '请稍后重试' })
+  }
+}
+
+async function handleReopenChat() {
+  const c = activeContact.value
+  if (!c || !c.ended) return
+  try {
+    await reopenSession(c.id)
+    c.ended = false
+    ElNotification.success({ title: '已重新开启', message: '现在可以继续发送消息了' })
+  } catch (e) {
+    ElNotification.error({ title: '操作失败', message: e?.result?.message || '请稍后重试' })
+  }
+}
+
 async function send() {
   const text = draft.value.trim()
   const c = activeContact.value
   if (!text || !c) return
+  if (c.ended) {
+    ElNotification.warning({ title: '对话已结束', message: '请重新开启后再发送消息' })
+    return
+  }
   draft.value = ''
   nextTick(() => {
     scrollToBottom()
     if (textareaRef.value) textareaRef.value.style.height = 'auto'
   })
   try {
-    await sendMessage(c.id, { content: text, type: 'text' })
-    pushMsg({ me: true, type: 'text', content: text, time: now() })
+    const res = await sendMessage(c.id, { content: text, type: 'text' })
+    pushMsg({ id: res?.data?.id, me: true, type: 'text', content: text, time: now() })
+    chatWs.sendTyping(false)
     c.preview = text
     c.time = now()
   } catch (e) {
@@ -580,12 +698,109 @@ function insertQuickReply(text) {
   })
 }
 
-function sendFile() {
-  ElNotification({ title: '暂未开放', message: '附件上传功能即将上线，可先在消息中描述内容', type: 'info' })
+// ============ 表情与文件 ============
+function insertEmoji(emoji) {
+  const c = activeContact.value
+  if (!c || c.ended) return
+  const el = textareaRef.value
+  const start = el ? el.selectionStart : draft.value.length
+  const end = el ? el.selectionEnd : draft.value.length
+  draft.value = draft.value.slice(0, start) + emoji + draft.value.slice(end)
+  nextTick(() => {
+    if (el) { el.focus(); el.setSelectionRange(start + emoji.length, start + emoji.length) }
+    autoGrow()
+  })
 }
 
-function notifyDownload(name) {
-  ElNotification({ title: '开始下载', message: '正在下载 ' + name, type: 'success' })
+function parseFile(content) {
+  try {
+    const doc = typeof content === 'string' ? JSON.parse(content) : content
+    if (doc && doc.url) {
+      const name = doc.name || '文件'
+      const ext = (name.split('.').pop() || 'FILE').toUpperCase().slice(0, 4)
+      const size = doc.size ? (doc.size >= 1024 * 1024
+        ? (doc.size / 1024 / 1024).toFixed(1) + 'MB'
+        : Math.max(1, Math.round(doc.size / 1024)) + 'KB') : '文件附件'
+      return { name, url: doc.url, ext, size }
+    }
+  } catch { /* 兼容旧版纯文本文件名 */ }
+  const name = String(content || '文件')
+  return { name, url: '', ext: (name.split('.').pop() || 'FILE').toUpperCase().slice(0, 4), size: '文件附件' }
+}
+function fileMeta(msg) { return parseFile(msg.content) }
+
+async function downloadChatFile(msg) {
+  const info = fileMeta(msg)
+  if (!info.url) {
+    ElNotification.warning({ title: '无法下载', message: '该消息为历史记录，暂无文件地址' })
+    return
+  }
+  try {
+    await downloadFile(info.url, info.name)
+  } catch (e) {
+    ElNotification.error({ title: '下载失败', message: e?.message || '请重试' })
+  }
+}
+
+async function sendDocument(doc) {
+  const c = activeContact.value
+  if (!c || c.ended) return
+  const content = JSON.stringify({ url: doc.url, name: doc.name, size: doc.size })
+  try {
+    const res = await sendMessage(c.id, { content, type: 'file' })
+    pushLocalMessage(c.id, { id: res?.data?.id, me: true, type: 'file', content, time: now(), isRead: false })
+    c.preview = '[文件] ' + doc.name
+    c.time = now()
+    await nextTick(scrollToBottom)
+  } catch (e) {
+    ElNotification.error({ title: '文件发送失败', message: e?.result?.message || '请重试' })
+  }
+}
+
+async function sendVoice(voice) {
+  const c = activeContact.value
+  if (!c || c.ended) return
+  const content = JSON.stringify({ url: voice.url, duration: voice.duration || 0, size: voice.size })
+  try {
+    const res = await sendMessage(c.id, { content, type: 'voice' })
+    pushLocalMessage(c.id, { id: res?.data?.id, me: true, type: 'voice', content, time: now(), isRead: false })
+    c.preview = '[语音]'
+    c.time = now()
+    await nextTick(scrollToBottom)
+  } catch (e) {
+    ElNotification.error({ title: '语音发送失败', message: e?.result?.message || '请重试' })
+  }
+}
+
+async function sendCard(card) {
+  const c = activeContact.value
+  if (!c || c.ended) return
+  const content = JSON.stringify(card.data || {})
+  try {
+    const res = await sendMessage(c.id, { content, type: card.type })
+    pushLocalMessage(c.id, { id: res?.data?.id, me: true, type: card.type, content, time: now(), isRead: false })
+    c.preview = card.type === 'job-card' ? '[职位卡片]' : '[简历卡片]'
+    c.time = now()
+    await nextTick(scrollToBottom)
+  } catch (e) {
+    ElNotification.error({ title: '卡片发送失败', message: e?.result?.message || '请重试' })
+  }
+}
+
+function cardData(msg) {
+  try { return JSON.parse(msg.content) } catch { return {} }
+}
+function voiceMeta(msg) {
+  try {
+    const v = JSON.parse(msg.content)
+    return { url: v.url || '', duration: v.duration || 0 }
+  } catch { return { url: '', duration: 0 } }
+}
+function playVoice(msg) {
+  const v = voiceMeta(msg)
+  if (!v.url) return
+  const audio = new Audio(audioUrl(v.url))
+  audio.play().catch(() => ElNotification.warning({ title: '播放失败', message: '语音加载失败，请重试' }))
 }
 
 // ============ 面试邀请 ============
@@ -604,7 +819,10 @@ async function sendInterview() {
     return
   }
   const c = activeContact.value
-  if (!c) return
+  if (!c || c.ended) {
+    if (c?.ended) ElNotification.warning({ title: '对话已结束', message: '请重新开启后再发送消息' })
+    return
+  }
   if (!c.applyId || !c.jobId) {
     ElNotification({ title: '无法安排', message: '未找到该候选人的投递记录，请在简历管理中安排面试', type: 'warning' })
     return
@@ -622,8 +840,9 @@ async function sendInterview() {
       type: 'onsite',
       remark: `面试官：${interviewForm.interviewer}${interviewForm.remark ? '；' + interviewForm.remark : ''}`,
     })
-    await sendMessage(c.id, { content, type: 'text' })
-    pushMsg({ me: true, type: 'text', content, time: now() })
+    const res = await sendMessage(c.id, { content, type: 'text' })
+    pushMsg({ id: res?.data?.id, me: true, type: 'text', content, time: now() })
+    chatWs.sendTyping(false)
     c.status = '面试邀约'
     c.preview = content
     c.time = now()
@@ -652,9 +871,13 @@ function respondInterview(msgIndex, status) {
 
 async function sendLocalText(text) {
   const c = activeContact.value
-  if (!c) return
-  await sendMessage(c.id, { content: text, type: 'text' })
-  pushMsg({ me: true, type: 'text', content: text, time: now() })
+  if (!c || c.ended) {
+    if (c?.ended) ElNotification.warning({ title: '对话已结束', message: '请重新开启后再发送消息' })
+    return
+  }
+  const res = await sendMessage(c.id, { content: text, type: 'text' })
+  pushMsg({ id: res?.data?.id, me: true, type: 'text', content: text, time: now() })
+  chatWs.sendTyping(false)
   c.preview = text
   c.time = now()
 }
@@ -693,10 +916,47 @@ async function handleQuickAction(action) {
 onMounted(loadSessions)
 onBeforeUnmount(() => {
   if (replyTimer) clearTimeout(replyTimer)
+  if (typingClearTimer) clearTimeout(typingClearTimer)
 })
 </script>
 
 <style scoped>
+/* 会话结束相关 */
+.chat-end-btn, .chat-reopen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s;
+  border: 1px solid transparent;
+}
+.chat-end-btn {
+  color: #ef4444;
+  background: color-mix(in srgb, #ef4444 10%, transparent);
+  border-color: color-mix(in srgb, #ef4444 30%, transparent);
+}
+.chat-end-btn:hover { background: color-mix(in srgb, #ef4444 18%, transparent); }
+.chat-reopen-btn {
+  color: #22c55e;
+  background: color-mix(in srgb, #22c55e 10%, transparent);
+  border-color: color-mix(in srgb, #22c55e 30%, transparent);
+}
+.chat-reopen-btn:hover { background: color-mix(in srgb, #22c55e 18%, transparent); }
+.chat-ended-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text-mute);
+  background: color-mix(in srgb, var(--text-mute) 5%, transparent);
+}
 /* ============ 三栏布局 ============ */
 .chat-layout {
   display: grid;
@@ -850,6 +1110,37 @@ onBeforeUnmount(() => {
   color: var(--text-mute);
 }
 
+/* 对方正在输入提示 */
+.typing-hint {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-mute);
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+}
+.typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.typing-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand);
+  animation: typing-bounce 1.2s infinite ease-in-out;
+}
+.typing-dots i:nth-child(2) { animation-delay: .15s; }
+.typing-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: .5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
 /* ============ 中间消息区 ============ */
 .chat-main {
   display: flex;
@@ -932,6 +1223,21 @@ onBeforeUnmount(() => {
   gap: 10px;
   min-width: 240px;
 }
+.msg-voice {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: 999px;
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+  color: var(--text); cursor: pointer; min-width: 110px;
+  transition: background .15s;
+}
+.msg-voice:hover { background: color-mix(in srgb, var(--brand) 22%, transparent); }
+.voice-bars { display: inline-flex; align-items: center; gap: 2px; height: 12px; }
+.voice-bars i { width: 2px; background: var(--brand); border-radius: 2px; animation: voice-wave 1s infinite ease-in-out; }
+.voice-bars i:nth-child(1) { height: 6px; }
+.voice-bars i:nth-child(2) { height: 11px; animation-delay: .15s; }
+.voice-bars i:nth-child(3) { height: 8px; animation-delay: .3s; }
+.voice-bars i:nth-child(4) { height: 12px; animation-delay: .45s; }
+@keyframes voice-wave { 0%,100% { transform: scaleY(.5) } 50% { transform: scaleY(1) } }
 .msg-file-icon {
   width: 36px;
   height: 36px;

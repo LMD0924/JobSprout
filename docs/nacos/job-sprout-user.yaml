@@ -1,0 +1,16 @@
+# 职芽 JobSprout - 用户服务
+# Data ID: job-sprout-user  Group: DEFAULT_GROUP
+
+server:
+  port: 8082
+
+spring:
+  application:
+    name: job-sprout-user
+
+knife4j:
+  enable: true
+  openapi:
+    title: 职芽用户服务
+    description: 学生与企业用户信息管理接口
+    version: 1.0.0

@@ -114,44 +114,51 @@ html.dark .glass-card {
 }
 
 /* =================== 导航栏 =================== */
-.glass {
+/* 顶部：完全透明，与页面背景融为一体（DeepSeek 风格）；滚动后才浮现毛玻璃胶囊。
+   使用 #nav 专用选择器，与其它复用 .glass 的浮层解耦。 */
+#nav {
   top: 0;
   width: 100%;
-  background: var(--nav-bg);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid var(--nav-border);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid transparent;
+  border-bottom: 1px solid transparent;
   border-radius: 0;
+  box-shadow: none;
   transition:
     width .5s cubic-bezier(.16,1,.3,1),
     top .5s cubic-bezier(.16,1,.3,1),
     border-radius .5s cubic-bezier(.16,1,.3,1),
     background .4s,
     border-color .4s,
-    box-shadow .5s cubic-bezier(.16,1,.3,1);
+    box-shadow .5s cubic-bezier(.16,1,.3,1),
+    backdrop-filter .4s;
 }
 
-.nav-scrolled {
+#nav.nav-scrolled {
   top: 14px;
   width: calc(100% - 80px);
   max-width: 1320px;
   border-radius: 20px;
   background: var(--nav-bg-scroll);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: 0 8px 32px rgba(0, 0, 0, .08);
   border: 1px solid var(--glass-border);
   border-bottom: 1px solid var(--glass-border);
 }
-html.dark .nav-scrolled {
+html.dark #nav.nav-scrolled {
   box-shadow: 0 8px 32px rgba(0, 0, 0, .5), 0 0 1px rgba(124, 107, 255, .15);
 }
-.nav-scrolled:hover {
+#nav.nav-scrolled:hover {
   box-shadow: 0 12px 40px rgba(0, 0, 0, .10);
 }
-html.dark .nav-scrolled:hover {
+html.dark #nav.nav-scrolled:hover {
   box-shadow: 0 12px 40px rgba(0, 0, 0, .6), 0 0 1px rgba(124, 107, 255, .3);
 }
-.nav-inner { transition: height .5s cubic-bezier(.16,1,.3,1); height: 80px; }
-.nav-scrolled .nav-inner { height: 68px; }
+#nav .nav-inner { transition: height .5s cubic-bezier(.16,1,.3,1); height: 80px; }
+#nav.nav-scrolled .nav-inner { height: 68px; }
 
 /* =================== 光标 =================== */
 .cursor-dot, .cursor-ring {
@@ -534,9 +541,22 @@ html.dark .theme-toggle .icon-moon { display: none; }
 ::-webkit-scrollbar-thumb:hover { background: var(--brand); }
 
 /* =================== 导航链接 =================== */
-.nav-link { color: var(--text-soft); transition: color .25s, transform .25s; display: inline-block; }
+.nav-link { color: var(--text-soft); transition: color .25s, transform .25s; display: inline-block; position: relative; }
 .nav-link:hover { color: var(--brand); transform: translateY(-2px); }
 .nav-link:active { transform: translateY(0); }
+/* 当前所在的 tab 高亮突出 */
+.nav-link.active { color: var(--brand); font-weight: 700; }
+.nav-link.active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--brand);
+}
 
 /* =================== 装饰线 =================== */
 .divider {

@@ -20,12 +20,36 @@ CREATE TABLE sys_user (
     phone         VARCHAR(20)           DEFAULT NULL,
     avatar        VARCHAR(500)          DEFAULT NULL,
     status        TINYINT      NOT NULL DEFAULT 1 COMMENT '1=正常 0=禁用',
+    credit_score  INT          NOT NULL DEFAULT 100 COMMENT '信誉度(满分100，违规违约扣分)',
     create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted       TINYINT      NOT NULL DEFAULT 0,
     PRIMARY KEY (id),
     UNIQUE KEY uk_username (username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统用户表';
+
+-- ==================== 1.1 角色表 ====================
+CREATE TABLE role (
+    id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '角色ID',
+    role_code   VARCHAR(20)  NOT NULL COMMENT '角色标识：STUDENT 普通用户 / COMPANY 企业 / ADMIN 管理员',
+    role_name   VARCHAR(50)  NOT NULL COMMENT '角色名称',
+    description VARCHAR(200)          DEFAULT NULL COMMENT '角色描述',
+    sort_order  INT          NOT NULL DEFAULT 0 COMMENT '排序',
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_role_code (role_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色表';
+
+-- ==================== 1.2 用户角色关联表 ====================
+CREATE TABLE user_role (
+    id          BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    user_id     BIGINT   NOT NULL COMMENT '用户ID（sys_user.id）',
+    role_id     BIGINT   NOT NULL COMMENT '角色ID（role.id）',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user_role (user_id, role_id),
+    KEY idx_role_id (role_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户角色关联表';
 
 -- ==================== 2. 企业信息表 ====================
 CREATE TABLE company_info (
@@ -47,6 +71,7 @@ CREATE TABLE company_info (
     status        TINYINT      NOT NULL DEFAULT 1 COMMENT '1=正常 0=禁用',
     audit_status  TINYINT      NOT NULL DEFAULT 0 COMMENT '0=待审核 1=通过 2=拒绝',
     audit_remark  VARCHAR(500)          DEFAULT NULL,
+    credit_score  INT          NOT NULL DEFAULT 100 COMMENT '信誉度(满分100，违规违约扣分)',
     create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted       TINYINT      NOT NULL DEFAULT 0,
@@ -151,8 +176,12 @@ CREATE TABLE chat_session (
     user1_id         BIGINT   NOT NULL COMMENT '学生 sys_user.id',
     user2_id         BIGINT   NOT NULL COMMENT '企业 sys_user.id',
     company_id       BIGINT            DEFAULT NULL COMMENT '关联 company_info.id',
+    status           TINYINT  NOT NULL DEFAULT 0 COMMENT '会话状态 0=进行中 1=已结束',
     last_message     VARCHAR(500)      DEFAULT NULL,
     last_message_time DATETIME        DEFAULT NULL,
+    pending_reply_user_id BIGINT       DEFAULT NULL COMMENT '当前等待回复的用户ID',
+    reply_warned     TINYINT  NOT NULL DEFAULT 0 COMMENT '当前未回复是否已提醒(3小时)',
+    reply_penalized  TINYINT  NOT NULL DEFAULT 0 COMMENT '当前未回复是否已扣分(4小时)',
     unread_count_1   INT      NOT NULL DEFAULT 0 COMMENT 'user1 未读数',
     unread_count_2   INT      NOT NULL DEFAULT 0 COMMENT 'user2 未读数',
     create_time      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -307,6 +336,18 @@ INSERT INTO sys_user (id, username, password, nickname, role, email, phone, avat
 (5, 'company2', '$2a$10$m.A5miFVlSV/eExA9nVuueZNNBpL.8QR/i.QjQ4L7I0eNod6zqTNS', '腾讯科技',   'COMPANY', 'hr@tencent.com',         '13700000002', NULL, 1),
 (6, 'company3', '$2a$10$m.A5miFVlSV/eExA9nVuueZNNBpL.8QR/i.QjQ4L7I0eNod6zqTNS', '阿里巴巴',   'COMPANY', 'hr@alibaba.com',         '13700000003', NULL, 1);
 
+-- ==================== 角色 ====================
+INSERT INTO role (id, role_code, role_name, description, sort_order) VALUES
+    (1, 'STUDENT', '普通用户', '学生 / 求职者，可浏览职位、投递简历、管理简历', 1),
+    (2, 'COMPANY', '企业',     '企业账号，可发布职位、查看投递、管理招聘', 2),
+    (3, 'ADMIN',   '管理员',   '平台管理员，负责审核与系统管理', 3);
+
+-- ==================== 用户角色关联 ====================
+INSERT INTO user_role (user_id, role_id)
+SELECT id, CASE role WHEN 'STUDENT' THEN 1 WHEN 'COMPANY' THEN 2 WHEN 'ADMIN' THEN 3 END
+FROM sys_user
+WHERE deleted = 0 AND role IN ('STUDENT', 'COMPANY', 'ADMIN');
+
 -- ==================== 企业信息 ====================
 INSERT INTO company_info (id, user_id, company_name, logo, industry, size, description, address, website, contact_name, contact_phone, contact_email, status, audit_status) VALUES
 (1, 4, '字节跳动', NULL, '互联网', '10000人以上', '字节跳动是一家以技术驱动的互联网公司，致力于通过技术创新为用户创造价值。', '北京市海淀区中关村', 'https://bytedance.com', '王HR', '13700000001', 'hr@bytedance.com', 1, 1),
@@ -451,3 +492,77 @@ ALTER TABLE interview            AUTO_INCREMENT = 100;
 UPDATE interview_experience SET audit_status = 1;
 
 ALTER TABLE interview_experience AUTO_INCREMENT = 100;
+
+-- ==================== 功能增强补充表（Offer / 面经社区 / 信誉度 / AI / 技能 / 消息增强） ====================
+CREATE TABLE IF NOT EXISTS offer (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    apply_id BIGINT DEFAULT NULL,
+    job_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    student_user_id BIGINT NOT NULL,
+    position VARCHAR(100) NOT NULL,
+    salary VARCHAR(100) DEFAULT NULL,
+    onboard_date DATE DEFAULT NULL,
+    deadline DATE DEFAULT NULL,
+    status TINYINT NOT NULL DEFAULT 0 COMMENT '0=待接受 1=已接受 2=已拒绝 3=已过期',
+    remark TEXT DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id), KEY idx_offer_student (student_user_id), KEY idx_offer_company (company_id), KEY idx_offer_apply (apply_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Offer 发放与接受记录';
+
+CREATE TABLE IF NOT EXISTS experience_like (
+    id BIGINT NOT NULL AUTO_INCREMENT, experience_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uk_exp_like (experience_id, user_id), KEY idx_exp_like_exp (experience_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='面经点赞';
+
+CREATE TABLE IF NOT EXISTS experience_comment (
+    id BIGINT NOT NULL AUTO_INCREMENT, experience_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
+    content VARCHAR(500) NOT NULL, create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, deleted TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id), KEY idx_exp_comment_exp (experience_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='面经评论';
+
+CREATE TABLE IF NOT EXISTS credit_record (
+    id BIGINT NOT NULL AUTO_INCREMENT, user_id BIGINT NOT NULL,
+    target_type VARCHAR(20) NOT NULL COMMENT 'user/company', target_id BIGINT NOT NULL,
+    change_value INT NOT NULL, balance_after INT NOT NULL, reason VARCHAR(200) NOT NULL, source VARCHAR(50) DEFAULT NULL,
+    appeal_status TINYINT NOT NULL DEFAULT 0 COMMENT '0=无申诉 1=待审核 2=通过 3=驳回',
+    appeal_reason VARCHAR(500) DEFAULT NULL, handle_remark VARCHAR(500) DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, handle_time DATETIME DEFAULT NULL,
+    PRIMARY KEY (id), KEY idx_credit_user (user_id), KEY idx_credit_target (target_type, target_id), KEY idx_credit_appeal (appeal_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='信誉度变更记录与申诉';
+
+CREATE TABLE IF NOT EXISTS ai_interview (
+    id BIGINT NOT NULL AUTO_INCREMENT, user_id BIGINT NOT NULL, job_title VARCHAR(100) NOT NULL,
+    company_name VARCHAR(100) DEFAULT NULL, direction VARCHAR(50) DEFAULT NULL,
+    questions TEXT NOT NULL, answers TEXT DEFAULT NULL, total_score INT DEFAULT NULL, report TEXT DEFAULT NULL,
+    status TINYINT NOT NULL DEFAULT 0 COMMENT '0=进行中 1=已完成',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_ai_interview_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 模拟面试会话';
+
+CREATE TABLE IF NOT EXISTS resume_report (
+    id BIGINT NOT NULL AUTO_INCREMENT, user_id BIGINT NOT NULL, resume_id BIGINT DEFAULT NULL, target_job VARCHAR(100) DEFAULT NULL,
+    score INT NOT NULL, dimensions TEXT NOT NULL, strengths TEXT DEFAULT NULL, weaknesses TEXT DEFAULT NULL, suggestions TEXT DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_resume_report_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 简历诊断报告';
+
+CREATE TABLE IF NOT EXISTS user_skill (
+    id BIGINT NOT NULL AUTO_INCREMENT, user_id BIGINT NOT NULL, skill_name VARCHAR(50) NOT NULL,
+    level TINYINT NOT NULL DEFAULT 3 COMMENT '1-5 熟练度', category VARCHAR(50) DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uk_user_skill (user_id, skill_name), KEY idx_skill_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户技能标签';
+
+ALTER TABLE interview_experience
+    ADD COLUMN is_anonymous TINYINT NOT NULL DEFAULT 0 COMMENT '是否匿名发布',
+    ADD COLUMN like_count INT NOT NULL DEFAULT 0, ADD COLUMN comment_count INT NOT NULL DEFAULT 0,
+    ADD COLUMN view_count INT NOT NULL DEFAULT 0;
+
+ALTER TABLE chat_message
+    ADD COLUMN reply_to BIGINT DEFAULT NULL COMMENT '引用的消息ID',
+    ADD COLUMN recalled TINYINT NOT NULL DEFAULT 0 COMMENT '是否已撤回',
+    ADD COLUMN delivered TINYINT NOT NULL DEFAULT 0 COMMENT '是否已送达';

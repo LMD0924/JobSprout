@@ -53,6 +53,11 @@
               <span style="color:var(--text-mute)">上次登录</span>
               <span class="font-medium">今天</span>
             </div>
+            <div class="flex items-center justify-between text-sm mb-3">
+              <span style="color:var(--text-mute)">信誉度</span>
+              <span class="font-bold" :style="{ color: creditColor }">{{ creditScore }} / 100</span>
+            </div>
+            <div class="credit-track mt-1 mb-4"><div class="credit-fill" :style="{ width: creditScore + '%', background: creditColor }"></div></div>
             <div class="flex items-center justify-between text-sm">
               <span style="color:var(--text-mute)">账号状态</span>
               <span class="font-medium" style="color:#22c55e">正常</span>
@@ -276,6 +281,15 @@ const roleLabel = computed(() => {
   return '学生用户'
 })
 
+// 信誉度（满分 100）
+const creditScore = computed(() => user.userInfo?.creditScore ?? 100)
+const creditColor = computed(() => {
+  const v = creditScore.value
+  if (v >= 80) return '#22c55e'
+  if (v >= 60) return '#f59e0b'
+  return '#ef4444'
+})
+
 // 基本资料
 const form = reactive({
   nickname: user.userInfo?.nickname || user.userInfo?.username || '',
@@ -445,6 +459,18 @@ function formatDate(d) {
 </script>
 
 <style scoped>
+/* 信誉度进度条 */
+.credit-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-mute) 22%, transparent);
+  overflow: hidden;
+}
+.credit-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .4s ease, background .4s ease;
+}
 .form-field {
   display: flex;
   flex-direction: column;
